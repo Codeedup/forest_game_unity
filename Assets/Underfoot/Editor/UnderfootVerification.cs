@@ -84,21 +84,16 @@ namespace Underfoot.Editor
                 player.transform.position = new Vector3(-.58f, .004f, -.35f);
                 player.orbit.yaw = 15; player.orbit.pitch = 10;
                 Capture(player.orbit, "08-miniature-meadow");
-                // Character portraits: the wanderer's face and lantern, and Hazel in profile.
+                // Character portrait: the wanderer's face and lantern.
                 player.transform.position = new Vector3(-.62f, .004f, -.3f);
                 player.body.rotation = Quaternion.identity;
                 player.orbit.yaw = 160; player.orbit.pitch = 6;
                 Capture(player.orbit, "09-wanderer-portrait");
-                // Stage Hazel for one frame only; her patrol recomputes her position on the next Update.
-                demo.squirrel.transform.SetPositionAndRotation(new Vector3(.2f, 0, .76f), Quaternion.Euler(0, 200, 0));
-                demo.ChangeSize(.43f); // about 30 cm, so her whole face and tail fit the frame
-                player.transform.position = new Vector3(-.02f, .004f, .4f);
-                player.orbit.yaw = 22; player.orbit.pitch = 8;
-                Capture(player.orbit, "10b-routes-overview");
-                player.transform.position = new Vector3(.2f, .004f, .42f);
-                player.orbit.yaw = 0; player.orbit.pitch = 4;
-                player.body.gameObject.SetActive(false); // portrait of Hazel alone
-                try { Capture(player.orbit, "10-hazel-closeup"); } finally { player.body.gameObject.SetActive(true); }
+                // The oak at about 30 cm: the door and its glowing trail around the big root.
+                demo.ChangeSize(.43f);
+                player.transform.position = new Vector3(1.55f, .004f, .45f);
+                player.orbit.yaw = -15; player.orbit.pitch = 10;
+                Capture(player.orbit, "10-oak-door-and-trail");
                 var samples = new float[1024];
                 AudioListener.GetOutputData(samples, 0);
                 float energy = 0;
@@ -165,7 +160,10 @@ namespace Underfoot.Editor
         static IEnumerator Check()
         {
             var demo = Object.FindFirstObjectByType<UnderfootDemo>(); var p = demo.player;
-            var spring = demo.spring; var sound = demo.soundscape; var squirrel = demo.squirrel;
+            var sound = demo.soundscape; var cave = demo.cave;
+            System.Func<float, float, Vector3> At = (x, z) => cave.TransformPoint(new Vector3(x, 0, z));
+            System.Func<Vector3> Local = () => cave.InverseTransformPoint(p.transform.position);
+            var glow = demo.home.GetComponent<UnderfootHomeGlow>();
             p.ControlsEnabled = false; p.orbit.ControlsEnabled = false;
             var pause = Pause(.6f); while (pause.MoveNext()) yield return null;
             Require(Mathf.Abs(p.Height - 1.7f) < .001f && Mathf.Abs(p.transform.position.y) < .03f, "Human start is grounded at 1.70 m");
@@ -178,10 +176,11 @@ namespace Underfoot.Editor
             var grade = p.orbit.GetComponent<UnderfootStorybookGrade>();
             Require(grade && grade.enabled && grade.Ready && RenderSettings.skybox && RenderSettings.skybox.shader.isSupported,
                 "Dusk sky and the single storybook image effect are supported");
-            Require(spring.State == UnderfootSpring.SpringState.Blocked && spring.twig.isKinematic && !sound.water.isPlaying && spring.homeLights[0].intensity < .2f,
-                "Saved opening has one lodged twig, a dry channel and a dim lantern");
-            Require(!demo.gnome.Interact() && !demo.gnome.Choose(UnderfootSpring.Route.Rootway) && !spring.ClearTwig(),
-                "Human-scale or distant interaction cannot start the quest or clear the twig");
+            Require(cave && GameObject.Find("Wide glowing river") && GameObject.Find("Small arched door into the hollow") && sound.water.isPlaying,
+                "The hollow oak, its small door and its always-flowing river are present");
+            Require(glow && glow.lights.Length == 2 && glow.lights[0].intensity > 1.2f, "The root home glows warmly from the start");
+            Require(Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).Length == 0, "No leftover blocked-spring physics bodies");
+            Require(!demo.gnome.Interact(), "Human-scale or distant interaction with Pip is ignored");
             Capture(p.orbit, "01-normal");
             float framing = p.orbit.distanceInHeights;
             p.orbit.distanceInHeights = 4.2f; p.orbit.pitch = 9; p.orbit.yaw = -28;
@@ -216,48 +215,68 @@ namespace Underfoot.Editor
             demo.ChangeSize(0);
             var move = MoveTo(p, new Vector3(-.18f, 0, -.055f), 5); while (move.MoveNext()) yield return null;
             int voicesBefore = sound.VoiceLineCount;
-            Require(demo.gnome.CanInteract && demo.gnome.Interact(), "Miniature walker reaches Pip and opens captioned route choices");
+            Require(demo.gnome.CanInteract && demo.gnome.Interact() && demo.gnome.Dialogue.Contains("door"), "Miniature walker reaches Pip, who points to the oak door");
             var babble = UnderfootGnomeVoice.For(demo.gnome.Dialogue);
             Require(sound.VoiceLineCount == voicesBefore + 1 && babble && babble.length > .3f && babble.length <= 1.81f && UnderfootGnomeVoice.For(demo.gnome.Dialogue) == babble,
                 $"Pip's line plays one short cached synthesised babble with captions ({(babble ? babble.length : 0):F2} s)");
             yield return null;
-            var buttons = demo.gnome.choicePanel.GetComponentsInChildren<UnityEngine.UI.Button>(true);
-            Require(buttons.Length == 2 && demo.gnome.choicePanel.activeSelf && spring.SelectedRoute == UnderfootSpring.Route.None,
-                "Two visible choices wait for deliberate selection");
             Capture(p.orbit, "02-miniature-Pip");
-            Capture(p.orbit, "02b-Pip-choices-and-captions", true);
-            buttons[0].onClick.Invoke(); yield return null;
-            Require(spring.SelectedRoute == UnderfootSpring.Route.Rootway && spring.rootwaySeeds.activeSelf && !spring.squirrelSeeds.activeSelf && demo.gnome.Dialogue.Contains("mossy arch"),
-                "Persistent rootway button selects and acknowledges its bounded seed trail");
-            for (int i = 0; i < spring.rootwayPath.Length; i++)
+            Capture(p.orbit, "02b-Pip-captions", true);
+
+            // Follow the glowing mushrooms around the big root to the door, at about 15 cm.
+            float walkSize = Mathf.Log(.15f / p.minHeight) / Mathf.Log(p.maxHeight / p.minHeight);
+            demo.ChangeSize(walkSize);
+            Require(Mathf.Abs(p.Height - .15f) < .005f, "Walker resized to 15 cm for the trail");
+            var trail = UnderfootBuilder.OakTrailForVerification();
+            for (int i = 0; i < trail.Length; i++)
             {
-                move = MoveTo(p, spring.rootwayPath[i], 5); while (move.MoveNext()) yield return null;
-                Require(Vector3.ProjectOnPlane(p.transform.position - spring.rootwayPath[i], Vector3.up).magnitude < .025f,
-                    "Rootway controller traversal waypoint " + (i + 1));
-                if (i == 1)
-                {
-                    Capture(p.orbit, "03-rootway-arch");
-                    int grows = sound.GrowCueCount;
-                    demo.ChangeSize(1); pause = Pause(.85f); while (pause.MoveNext()) yield return null;
-                    Require(p.GrowthBlocked && p.Height < .16f && sound.GrowCueCount == grows,
-                        "The root arch physically blocks growth and suppresses a successful grow cue");
-                    demo.ChangeSize(0);
-                }
+                move = MoveTo(p, trail[i], 10); while (move.MoveNext()) yield return null;
+                Require(Vector3.ProjectOnPlane(p.transform.position - trail[i], Vector3.up).magnitude < .03f, "Glowing trail waypoint " + (i + 1));
             }
-            Require(!demo.gnome.Choose(UnderfootSpring.Route.Squirrel), "Pip's choices cannot be selected from across the scene");
-            Capture(p.orbit, "04-blocked-spring");
-            Require(spring.CanClear && spring.ClearTwig() && !spring.ClearTwig(), "Only a local deliberate action clears the twig once");
-            pause = Pause(.06f); while (pause.MoveNext()) yield return null;
-            Require(!spring.twig.isKinematic && (spring.twig.position.x - spring.BlockedPosition.x > .005f || spring.twig.linearVelocity.x > .1f),
-                $"Dynamic twig impulse produces motion: displacement={spring.twig.position.x - spring.BlockedPosition.x:F4}, velocity={spring.twig.linearVelocity:F3}");
-            pause = Pause(2.2f); while (pause.MoveNext()) yield return null;
-            Require(spring.State == UnderfootSpring.SpringState.Flowing && spring.Warmth > .95f && spring.homeLights[0].intensity > 1.3f && sound.water.isPlaying,
-                "Twig displacement restores water audio and warms the lantern");
-            foreach (var segment in spring.waterSegments) Require(segment.activeSelf, "Water reaches channel segment " + segment.name);
-            Require(!spring.ClearTwig() && demo.gnome.Dialogue.Contains("drink again") && spring.twig.linearVelocity.magnitude < .08f,
-                "The twig settles, cannot clear twice, and Pip acknowledges success in captions");
-            Capture(p.orbit, "05-restored-spring");
-            Capture(p.orbit, "05b-success-captions", true);
+            p.orbit.yaw = -40; p.orbit.pitch = 8;
+            Capture(p.orbit, "03-oak-door-approach");
+            move = MoveTo(p, At(0, -1.8f), 6); while (move.MoveNext()) yield return null;
+            Require(Mathf.Abs(Local().z + 1.8f) < .03f && Mathf.Abs(Local().x) < .03f, "Walker stands in the small door passage");
+            int grows = sound.GrowCueCount;
+            demo.ChangeSize(1); pause = Pause(.85f); while (pause.MoveNext()) yield return null;
+            Require(p.GrowthBlocked && p.Height > .2f && p.Height < .8f && sound.GrowCueCount == grows,
+                $"The small door physically limits growth ({p.Height:F2} m) and suppresses the grow cue");
+            demo.ChangeSize(walkSize);
+            move = MoveTo(p, At(0, -1.3f), 6); while (move.MoveNext()) yield return null;
+            move = MoveTo(p, At(0, -.45f), 8); while (move.MoveNext()) yield return null;
+            Require(demo.InCave && demo.CaveEntered && Local().z > -.5f && p.transform.position.y > .12f,
+                $"Walker climbs the ramp onto the near river bank (y={p.transform.position.y:F3})");
+            pause = Pause(1.5f); while (pause.MoveNext()) yield return null;
+            Require(sound.forest.volume < sound.forestVolume * .6f && sound.water.volume > .1f, "The trunk muffles the forest while the river plays");
+            demo.ChangeSize(0); yield return null;
+            p.orbit.yaw = -40; p.orbit.pitch = 6;
+            Capture(p.orbit, "04-river-hall-gnome");
+            Capture(p.orbit, "04a-river-hall-captions", true);
+            p.orbit.distanceInHeights = 7; p.orbit.pitch = 16;
+            Capture(p.orbit, "04b-river-hall-wide");
+            p.orbit.distanceInHeights = framing; p.orbit.yaw = 50; p.orbit.pitch = 8;
+            Capture(p.orbit, "04c-waterfall");
+            p.orbit.yaw = -40; p.orbit.pitch = -20;
+            Capture(p.orbit, "04e-looking-up");
+            p.orbit.yaw = -40; p.orbit.pitch = 20;
+            demo.ChangeSize(walkSize);
+
+            // The bank guards keep a small walker out of the channel; the root bridge is the crossing.
+            move = MoveTo(p, At(.6f, -.4f), 6); while (move.MoveNext()) yield return null;
+            move = MoveTo(p, At(.6f, 1.15f), 3); while (move.MoveNext()) yield return null;
+            Require(Local().z < -.15f && p.transform.position.y > .12f, $"Bank guards keep the walker out of the channel (local z={Local().z:F3})");
+            move = MoveTo(p, At(0, -.5f), 6); while (move.MoveNext()) yield return null;
+            move = MoveTo(p, At(0, .2f), 6); while (move.MoveNext()) yield return null;
+            Require(p.transform.position.y > .12f, $"Walker stands on the root bridge above the water (y={p.transform.position.y:F3})");
+            move = MoveTo(p, At(0, 1f), 6); while (move.MoveNext()) yield return null;
+            Require(Local().z > .95f && p.transform.position.y > .12f, "The fallen root bridge carries the walker to the far bank");
+            demo.ChangeSize(0); yield return null;
+            p.orbit.yaw = 140; p.orbit.pitch = 8;
+            Capture(p.orbit, "04d-far-bank-looking-back");
+            p.orbit.yaw = 0; p.orbit.pitch = 20;
+
+            // The warm root home is unchanged.
+            p.RecoverAt(new Vector3(0, .004f, .85f));
             move = MoveTo(p, new Vector3(0, 0, 1.055f), 4); while (move.MoveNext()) yield return null;
             move = MoveTo(p, new Vector3(0, 0, 1.33f), 5); while (move.MoveNext()) yield return null;
             Require(demo.Discovered && p.transform.position.z > 1.25f, "The tiny walker physically enters the warm root home");
@@ -267,67 +286,36 @@ namespace Underfoot.Editor
                 "Growth under the home roof remains safe and the slider follows accepted height");
             demo.ChangeSize(0); Capture(p.orbit, "06-warm-home");
             Require(sound.music.isPlaying && sound.forest.isPlaying && sound.music.timeSamples > 0 && sound.forest.timeSamples > 0 && sound.water.timeSamples > 0,
-                "Original music, forest and restored water loops advance in Play Mode");
+                "Original music, forest and river loops advance in Play Mode");
             pause = Pause(1); while (pause.MoveNext()) yield return null;
             Require(sound.forest.volume < sound.forestVolume * .8f, "Home still shelters the forest ambience");
             sound.ToggleMute(); pause = Pause(1.5f); while (pause.MoveNext()) yield return null;
             int voicesMuted = sound.VoiceLineCount;
             Require(sound.music.volume < .001f && sound.forest.volume < .001f && sound.water.volume < .001f && sound.feedback.volume == 0 &&
                 !sound.PlayVoice("Pip: Muted check.") && sound.VoiceLineCount == voicesMuted,
-                "Mute silences music, ambience, water, interaction cues and Pip's babble");
+                "Mute silences music, ambience, river, interaction cues and Pip's babble");
             sound.ToggleMute(); pause = Pause(1.5f); while (pause.MoveNext()) yield return null;
-            Require(sound.music.volume > .1f && sound.forest.volume > .1f && sound.water.volume > .1f, "Unmute restores the soundscape including water");
+            Require(sound.music.volume > .1f && sound.forest.volume > .1f && sound.water.volume > .1f, "Unmute restores the soundscape including the river");
             CaptureDetailViews();
             demo.ResetDemo(); yield return null;
-            Require(Mathf.Abs(p.Height - 1.7f) < .001f && !demo.Discovered && spring.SelectedRoute == UnderfootSpring.Route.None &&
-                spring.State == UnderfootSpring.SpringState.Blocked && spring.twig.isKinematic && Vector3.Distance(spring.twig.position, spring.BlockedPosition) < .001f &&
-                !sound.water.isPlaying && sound.water.volume == 0 && spring.homeLights[0].intensity < .2f && !demo.gnome.Choosing && demo.gnome.Dialogue == "",
-                "Reset restores player, quest, twig, water, lantern and dialogue");
-            Require(!spring.rootwaySeeds.activeSelf && !spring.squirrelSeeds.activeSelf && !demo.details.BarkLayer.gameObject.activeInHierarchy && !demo.details.LeafLace.gameObject.activeInHierarchy,
-                "Reset hides route seeds and detail layers without destroying them");
+            p.orbit.distanceInHeights = 3.4f; p.orbit.yaw = 22; p.orbit.pitch = 2;
+            Capture(p.orbit, "07-human-scale-oak");
+            p.orbit.ResetView(); p.orbit.distanceInHeights = framing;
+            Require(Mathf.Abs(p.Height - 1.7f) < .001f && !demo.Discovered && !demo.CaveEntered && demo.gnome.Dialogue == "",
+                "Reset restores player, discoveries and dialogue");
+            Require(!demo.details.BarkLayer.gameObject.activeInHierarchy && !demo.details.LeafLace.gameObject.activeInHierarchy,
+                "Reset hides detail layers without destroying them");
             move = MoveTo(p, new Vector3(0, 0, .05f), 3); while (move.MoveNext()) yield return null;
             move = MoveTo(p, new Vector3(0, 0, 1.33f), 3); while (move.MoveNext()) yield return null;
-            Require(p.transform.position.z < 1.13f, "Full-size entry is still stopped by physical geometry");
-            demo.ResetDemo(); demo.ChangeSize(0);
-            move = MoveTo(p, new Vector3(-.18f, 0, -.055f), 5); while (move.MoveNext()) yield return null;
-            Require(demo.gnome.Interact(), "Pip's encounter reopens after reset");
-            buttons[1].onClick.Invoke(); yield return null;
-            Require(spring.SelectedRoute == UnderfootSpring.Route.Squirrel && !spring.rootwaySeeds.activeSelf && spring.squirrelSeeds.activeSelf && demo.gnome.Dialogue.Contains("curious"),
-                "Persistent squirrel button selects and acknowledges the alternate route");
-            // Deliberately place the controller beside the animal to exercise the harmless contact path.
-            p.RecoverAt(squirrel.transform.position + Vector3.forward * .015f);
-            Require(squirrel.TryRecoverPlayer() && Vector3.Distance(p.transform.position, squirrel.recoveryPoint) < .015f && squirrel.Reaction.Length > 0 && !squirrel.TryRecoverPlayer(),
-                "A curious bump gives a nearby recovery, caption and recovery cooldown");
-            for (int i = 0; i < spring.squirrelPath.Length; i++)
-            {
-                if (i == 3)
-                {
-                    float until = Time.time + 9;
-                    while (squirrel.transform.position.x < .45f && Time.time < until) yield return null;
-                    p.orbit.yaw = 35; p.orbit.pitch = 55;
-                    Capture(p.orbit, "07-squirrel-crossing");
-                    p.orbit.yaw = 0; p.orbit.pitch = 20;
-                }
-                move = MoveTo(p, spring.squirrelPath[i], 6); while (move.MoveNext()) yield return null;
-                Require(Vector3.ProjectOnPlane(p.transform.position - spring.squirrelPath[i], Vector3.up).magnitude < .025f,
-                    "Squirrel route controller traversal waypoint " + (i + 1));
-            }
-            Require(spring.CanClear && spring.ClearTwig(), "Both traversed routes converge at the same local spring interaction");
-            pause = Pause(2.5f); while (pause.MoveNext()) yield return null;
-            Require(spring.State == UnderfootSpring.SpringState.Flowing && demo.details.CreatedCount == count && Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None).Length == 1,
-                "Second route restores the same spring with one twig and bounded reusable details");
-            demo.ResetDemo(); demo.ChangeSize(0);
-            p.RecoverAt(new Vector3(-.18f, .003f, -.055f));
-            demo.gnome.Interact(); demo.gnome.ChooseRootway();
-            p.RecoverAt(spring.interactionPoint.position - Vector3.forward * .10f);
-            Require(spring.ClearTwig(), "Set up a clearing-state reset");
-            yield return null; demo.ResetDemo();
-            pause = Pause(.7f); while (pause.MoveNext()) yield return null;
-            Require(spring.State == UnderfootSpring.SpringState.Blocked && spring.twig.isKinematic && !sound.water.isPlaying && squirrel.RecoveryCount == 0 && !spring.waterSegments[0].activeSelf,
-                "Reset during a moving twig cancels success feedback and restores the patrol");
+            Require(p.transform.position.z < 1.13f, "Full-size entry to the root home is still stopped by physical geometry");
+            demo.ResetDemo(); yield return null;
+            p.RecoverAt(At(0, -2.7f) + Vector3.up * .004f);
+            move = MoveTo(p, At(0, -1.2f), 3); while (move.MoveNext()) yield return null;
+            Require(Local().z < -1.95f, $"A full-size wanderer cannot squeeze through the small oak door (local z={Local().z:F2})");
+            demo.ResetDemo(); yield return null;
             Require(!hadError, "No gameplay errors during the walkthrough");
             results.Add("Environment: Unity " + Application.unityVersion + "; " + SystemInfo.graphicsDeviceName + "; " + SystemInfo.operatingSystem);
-            results.Add("Audio checks verify clips, playback state and output data; no human listening review. Pip's voice is synthesised babble, not speech; microphone input is not implemented. Windows only; Mac unverified.");
+            results.Add("Audio checks verify clips, playback state and output data; no human listening review. Pip's voice is synthesised babble, not speech. Windows only; Mac unverified.");
         }
         static void Capture(UnderfootCamera orbit, string name, bool withUI = false)
         {

@@ -59,6 +59,7 @@ namespace Underfoot.Editor
             palette["SpringWater"].SetFloat("_Glossiness", .8f);
             palette["SpringWater"].SetColor("_EmissionColor", Hex("78B9B2") * .18f);
             palette["WaitingAmber"].SetColor("_EmissionColor", Hex("806945") * .04f);
+            OakPalette();
             palette["Dew"].SetFloat("_Glossiness", .9f);
             cone = SaveMesh("Pointed", Lathe(new[] { new Vector2(.5f, 0), new Vector2(.42f, .18f), new Vector2(.22f, .7f), new Vector2(0, 1) }, 12));
             cloak = SaveMesh("Cloak", Lathe(new[] { new Vector2(.31f, 0), new Vector2(.28f, .15f), new Vector2(.14f, .8f), new Vector2(.12f, 1) }, 14));
@@ -76,7 +77,13 @@ namespace Underfoot.Editor
             // A level ground collider is deliberate: close-up decoration never removes the walking surface.
             MeshShape("Meandering earth path", SaveMesh("Footpath", Footpath()), world, Vector3.zero, Vector3.one, "Path");
             Trees(world);
+            var cave = HollowOakInterior(world);
             var home = BuildHome(world);
+            var homeGlow = home.gameObject.AddComponent<UnderfootHomeGlow>();
+            homeGlow.lights = home.GetComponentsInChildren<Light>();
+            homeGlow.glass = new[] { home.Find("Lantern glow").GetComponent<Renderer>(), home.Find("Amber round window").GetComponent<Renderer>(),
+                home.Find("Cosy interior - vault, hearth and tea (decoration)/Ember detail").GetComponent<Renderer>(),
+                home.Find("Doorway glow").GetComponent<Renderer>() };
             var leaf = Group("Fallen ochre leaf - permanent landmark", world);
             leaf.position = new Vector3(.63f, .014f, .03f);
             leaf.rotation = Quaternion.Euler(0, -26, 0);
@@ -116,7 +123,7 @@ namespace Underfoot.Editor
             var orbit = camObj.GetComponent<UnderfootCamera>(); orbit.player = player; player.orbit = orbit;
             orbit.Frame();
 
-            var gnomeObject = Group("Pip - springkeeper", world);
+            var gnomeObject = Group("Pip - friendly gnome", world);
             gnomeObject.position = new Vector3(-.15f, 0, .12f);
             var gnomeBody = Character(gnomeObject, true, out _, out var gnomeArms, out var hand);
             gnomeBody.localScale = Vector3.one * .165f;
@@ -133,10 +140,10 @@ namespace Underfoot.Editor
             details.mossPrefab = MossPrefab(); details.tinyMushroomPrefab = TinyPrefab(); details.leafVeinsPrefab = VeinPrefab();
             details.bellcapPrefab = BellcapPrefab(); details.barkPrefab = BarkPrefab(); details.fineLeafPrefab = FineLeafPrefab();
             var demo = systems.AddComponent<UnderfootDemo>();
-            demo.player = player; demo.details = details; demo.gnome = gnome; demo.home = home;
+            demo.player = player; demo.details = details; demo.gnome = gnome; demo.home = home; demo.cave = cave; demo.caveRadius = OakInner - .02f;
             var soundscape = Soundscape(systems, demo);
-            demo.soundscape = soundscape;
-            BuildSpringRoutes(systems, world, demo, soundscape);
+            demo.soundscape = soundscape; gnome.sound = soundscape;
+            soundscape.water.transform.position = cave.position + Vector3.up * .1f;
             UI(demo, soundscape);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -205,11 +212,11 @@ namespace Underfoot.Editor
             Tube("Lantern hook", home, new Vector3(-.19f, .15f, -.09f), new Vector3(-.19f, .22f, -.09f), .006f, "Bark");
             Shape("Lantern glow", PrimitiveType.Cylinder, home, new Vector3(-.19f, .16f, -.09f), new Vector3(.035f, .024f, .035f), "WaitingAmber");
             MeshShape("Lantern cap", cap, home, new Vector3(-.19f, .185f, -.09f), new Vector3(.05f, .04f, .05f), "Bark");
-            // A soft halo by the door that blooms as the spring restores the warmth (driven with the lantern glass).
+            // A soft halo by the door that blooms with the lantern glass (driven by UnderfootHomeGlow).
             Shape("Doorway glow", PrimitiveType.Quad, home, new Vector3(-.19f, .16f, -.1f), new Vector3(.3f, .3f, 1), "GlowHearth")
                 .GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-            PointLight("Lantern - warm welcome", home, new Vector3(-.16f, .14f, -.06f), .16f, .5f);
-            PointLight("Interior hearth glow", home, new Vector3(.05f, .06f, .32f), .16f, .48f);
+            PointLight("Lantern - warm welcome", home, new Vector3(-.16f, .14f, -.06f), 1.4f, .5f);
+            PointLight("Interior hearth glow", home, new Vector3(.05f, .06f, .32f), 1.1f, .48f);
             HomeInterior(home);
             return home;
         }
@@ -217,17 +224,13 @@ namespace Underfoot.Editor
         static void Trees(Transform parent)
         {
             var old = Group("Old guardian tree and roots", parent);
-            var trunk = Shape("Ancient fluted trunk", PrimitiveType.Cylinder, old, new Vector3(.12f, 2.5f, 2.24f), new Vector3(1.35f, 2.5f, 1.25f), "Bark", true);
-            trunk.rotation = Quaternion.Euler(0, 12, -4);
-            for (int i = 0; i < 10; i++)
-            {
-                float a = i * Mathf.PI * .2f;
-                Tube("Bark flute", old, new Vector3(.12f + Mathf.Cos(a) * .61f, .16f, 2.24f + Mathf.Sin(a) * .57f), new Vector3(.12f + Mathf.Cos(a) * .47f, 4.1f, 2.24f + Mathf.Sin(a) * .49f), .10f, i % 2 == 0 ? "BarkLight" : "Bark", true);
-            }
+            // A great hollow oak: an ordinary old giant at human height, a cathedral with a river inside at gnome height.
+            HollowTrunk(old);
             // Roots curve around the entrance; the opening and landmarks stay at every scale.
             foreach (int side in new[] { -1, 1 })
             {
-                Vector3[] points = { new Vector3(side * .35f, .52f, 1.92f), new Vector3(side * .34f, .36f, 1.4f), new Vector3(side * .45f, .20f, 1.05f), new Vector3(side * .9f, .10f, .65f), new Vector3(side * 1.65f, .015f, .4f) };
+                // Each root starts mid-way through the hollow trunk's wall, so it never pokes into the river hall.
+                Vector3[] points = { side < 0 ? new Vector3(-.38f, .52f, 1.82f) : new Vector3(.37f, .52f, 1.77f), new Vector3(side * .34f, .36f, 1.4f), new Vector3(side * .45f, .20f, 1.05f), new Vector3(side * .9f, .10f, .65f), new Vector3(side * 1.65f, .015f, .4f) };
                 var rootMesh = SaveMesh(side < 0 ? "LeftRoot" : "RightRoot", RootMesh(points));
                 var root = MeshShape("Curving tapered guardian root", rootMesh, old, Vector3.zero, Vector3.one, "Bark");
                 root.gameObject.AddComponent<MeshCollider>().sharedMesh = rootMesh;
@@ -236,11 +239,14 @@ namespace Underfoot.Editor
             Tube("Root over the hidden roof", old, new Vector3(-.30f, .31f, 1.32f), new Vector3(.31f, .33f, 1.37f), .10f, "Bark", true);
             var random = new System.Random(29);
             var canopy = Group("Woodland canopies and trunks (combined)", parent);
-            Canopy(canopy, new Vector3(.12f, 4.6f, 2.2f), 1.5f, 16, random, true);
+            Canopy(canopy, OakCentre + Vector3.up * 11.4f, 3.1f, 30, random, true);
+            OakBranches(canopy);
             for (int i = 0; i < 14; i++)
             {
                 float a = i * Mathf.PI * 2 / 14;
                 Vector3 p = new Vector3(Mathf.Cos(a) * 4.6f, 0, Mathf.Sin(a) * 4.6f);
+                if (Vector3.Distance(p, OakCentre) < OakOuter + .95f) continue; // the hollow oak takes their place
+
                 float h = 3 + (i % 3) * .6f;
                 // The original trunk collider is kept exactly; only its plain cylinder is hidden.
                 Shape("Woodland trunk collider", PrimitiveType.Cylinder, parent, p + Vector3.up * h / 2, new Vector3(.35f, h / 2, .42f), "Bark", true)
@@ -265,6 +271,7 @@ namespace Underfoot.Editor
                 float angle = (float)random.NextDouble() * Mathf.PI * 2;
                 float radius = 1.45f + (float)random.NextDouble() * 3.6f;
                 Vector3 p = new Vector3(Mathf.Cos(angle) * radius, 0, Mathf.Sin(angle) * radius);
+                if (InsideOakFootprint(p, .35f) || NearOakTrail(p, .28f)) continue; // keep the oak door route clear
                 if (i % 4 == 0) Shape("Soft woodland stone", PrimitiveType.Sphere, parent, p, new Vector3(.28f, .15f, .22f), "Stone", true);
                 else if (PlaceModel("Grass", parent, p, .3f, i * 51f) is Transform grass) grass.name = "Grass tuft";
                 else
@@ -487,7 +494,8 @@ namespace Underfoot.Editor
             var root = Group("Hidden bark grain, lichen and shelf fungi");
             foreach (int side in new[] { -1, 1 })
             {
-                Vector3[] points = { new Vector3(side * .35f, .52f, 1.92f), new Vector3(side * .34f, .36f, 1.4f), new Vector3(side * .45f, .20f, 1.05f), new Vector3(side * .9f, .10f, .65f), new Vector3(side * 1.65f, .015f, .4f) };
+                // Each root starts mid-way through the hollow trunk's wall, so it never pokes into the river hall.
+                Vector3[] points = { side < 0 ? new Vector3(-.38f, .52f, 1.82f) : new Vector3(.37f, .52f, 1.77f), new Vector3(side * .34f, .36f, 1.4f), new Vector3(side * .45f, .20f, 1.05f), new Vector3(side * .9f, .10f, .65f), new Vector3(side * 1.65f, .015f, .4f) };
                 float[] radii = { .24f, .18f, .13f, .075f, .008f };
                 var rotations = new Quaternion[points.Length];
                 for (int j = 0; j < points.Length; j++)
@@ -625,7 +633,7 @@ namespace Underfoot.Editor
             // Persistent event survives saving/reloading the generated scene.
             UnityEditor.Events.UnityEventTools.AddPersistentListener(button.onClick, soundscape.ToggleMute);
             soundscape.soundLabel = TextAt("Sound on  [M]", soundButton, new Vector2(10, -3), new Vector2(104, 20), 14, SoftInk);
-            var quest = Panel("Spring objective", canvas.transform, new Vector2(20, -118), new Vector2(286, 54), new Vector2(0, 1));
+            var quest = Panel("Hollow oak objective", canvas.transform, new Vector2(20, -118), new Vector2(286, 54), new Vector2(0, 1));
             demo.questLabel = TextAt("", quest, new Vector2(12, -6), new Vector2(264, 44), 15, Ink);
             var size = Panel("Size card", canvas.transform, new Vector2(-20, -18), new Vector2(262, 88), new Vector2(1, 1));
             TextAt("YOUR HEIGHT", size, new Vector2(14, -9), new Vector2(150, 20), 13, SoftInk).fontStyle = FontStyle.Bold;
@@ -656,31 +664,14 @@ namespace Underfoot.Editor
             var bottom = Panel("Controls and prompt", canvas.transform, new Vector2(0, 14), new Vector2(640, 52), new Vector2(.5f, 0));
             bottom.GetComponent<Image>().color = WithAlpha(Parchment, .72f);
             demo.promptLabel = TextAt("", bottom, new Vector2(14, -5), new Vector2(612, 24), 17, Ink); demo.promptLabel.alignment = TextAnchor.MiddleCenter;
-            var controls = TextAt("WASD  Walk   ·   Right-drag  Look   ·   E  Interact   ·   R  Reset", bottom, new Vector2(14, -29), new Vector2(612, 18), 13, SoftInk);
+            var controls = TextAt("WASD  Walk   ·   Right-drag  Look   ·   E  Talk to Pip   ·   R  Reset", bottom, new Vector2(14, -29), new Vector2(612, 18), 13, SoftInk);
             controls.alignment = TextAnchor.MiddleCenter;
             var message = Panel("Story message", canvas.transform, new Vector2(0, 76), new Vector2(620, 62), new Vector2(.5f, 0));
             message.GetComponent<Image>().color = WithAlpha(Parchment, .9f);
             demo.messageLabel = TextAt("", message, new Vector2(16, -6), new Vector2(588, 50), 19, Ink); demo.messageLabel.alignment = TextAnchor.MiddleCenter;
             // Empty dialogue should leave the landscape visible.
             var visibility = message.gameObject.AddComponent<UnderfootMessagePanel>(); visibility.message = demo.messageLabel;
-            var choices = UIObject("Pip route choices", canvas.transform, new Vector2(0, 148), new Vector2(580, 44));
-            choices.anchorMin = choices.anchorMax = choices.pivot = new Vector2(.5f, 0);
-            RouteButton(choices, "1  Quiet rootway", new Vector2(0, 0), demo.gnome.ChooseRootway);
-            RouteButton(choices, "2  Squirrel clearing", new Vector2(300, 0), demo.gnome.ChooseSquirrel);
-            demo.gnome.choicePanel = choices.gameObject; choices.gameObject.SetActive(false);
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-        }
-
-        static void RouteButton(Transform parent, string label, Vector2 position, UnityEngine.Events.UnityAction action)
-        {
-            var rect = Panel(label, parent, position, new Vector2(280, 44), new Vector2(0, 1));
-            rect.GetComponent<Image>().color = Hex("E9CF95");
-            rect.GetComponent<Outline>().effectColor = WithAlpha("7A4E2C", .9f);
-            var button = rect.gameObject.AddComponent<Button>(); button.targetGraphic = rect.GetComponent<Image>();
-            var colours = button.colors; colours.highlightedColor = Hex("FFF1CC"); colours.pressedColor = Hex("D9B672"); button.colors = colours;
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(button.onClick, action);
-            var text = TextAt(label, rect, new Vector2(8, -4), new Vector2(264, 36), 18, Ink);
-            text.alignment = TextAnchor.MiddleCenter; text.fontStyle = FontStyle.Bold;
         }
 
         static RectTransform Panel(string name, Transform parent, Vector2 position, Vector2 size, Vector2 anchor)
@@ -733,11 +724,12 @@ namespace Underfoot.Editor
             var obj = Shape(name, PrimitiveType.Cylinder, parent, (start + end) / 2, new Vector3(radius * 2, Vector3.Distance(start, end) / 2, radius * 2), material, collision);
             obj.localRotation = Quaternion.FromToRotation(Vector3.up, end - start); return obj;
         }
-        static void PointLight(string name, Transform parent, Vector3 p, float intensity, float range)
+        static Light PointLight(string name, Transform parent, Vector3 p, float intensity, float range)
         {
             var obj = new GameObject(name, typeof(Light)).transform; obj.SetParent(parent, false); obj.localPosition = p;
             var light = obj.GetComponent<Light>(); light.type = LightType.Point; light.color = Hex("FFBD68"); light.intensity = intensity; light.range = range;
             light.renderMode = LightRenderMode.ForcePixel;
+            return light;
         }
         static void Colour(string name, string hex, bool emission = false)
         {

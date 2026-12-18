@@ -102,24 +102,20 @@ namespace Underfoot.Editor
         // Walkways, routes, Pip and the home front stay clear so wayfinding is unchanged.
         static bool OnWalkway(Vector3 p) => p.x > -.55f && p.x < .6f && p.z > -1.05f && p.z < 1.55f;
 
-        // Finer test for tiny flowers: clear of the footpath, both routes, Pip, the twig and the home front.
-        static readonly Vector3[][] keepClear = {
-            new[] { new Vector3(0, 0, -.95f), new Vector3(0, 0, 1.5f) },
-            new[] { new Vector3(-.30f, 0, .27f), new Vector3(-.30f, 0, .57f), new Vector3(-.17f, 0, .67f), new Vector3(-.17f, 0, .81f), new Vector3(-.04f, 0, .91f) },
-            new[] { new Vector3(.20f, 0, .28f), new Vector3(.24f, 0, .43f), new Vector3(.24f, 0, .53f), new Vector3(.26f, 0, .83f), new Vector3(.14f, 0, .90f), new Vector3(.02f, 0, .91f) },
-            new[] { new Vector3(.14f, 0, .73f), new Vector3(.50f, 0, .73f) } };
+        // Finer test for tiny flowers: clear of the footpath, Pip, the home front, the oak and its glowing trail.
         static bool ClearOfPaths(Vector3 p)
         {
             p.y = 0;
             if (Vector3.Distance(p, new Vector3(-.15f, 0, .12f)) < .12f || (Mathf.Abs(p.x) < .3f && p.z > .9f && p.z < 1.6f)) return false;
-            for (int k = 0; k < keepClear.Length; k++)
-                for (int i = 0; i < keepClear[k].Length - 1; i++)
-                {
-                    Vector3 a = keepClear[k][i], b = keepClear[k][i + 1];
-                    float t = Mathf.Clamp01(Vector3.Dot(p - a, b - a) / (b - a).sqrMagnitude);
-                    if (Vector3.Distance(p, a + (b - a) * t) < (k == 0 ? .2f : .1f)) return false;
-                }
-            return true;
+            if (InsideOakFootprint(p, .05f) || NearOakTrail(p, .1f)) return false;
+            return DistanceToPath(p, new Vector3(0, 0, -.95f), new Vector3(0, 0, 1.5f)) >= .2f;
+        }
+
+        static float DistanceToPath(Vector3 p, Vector3 a, Vector3 b)
+        {
+            p.y = a.y = b.y = 0;
+            float t = Mathf.Clamp01(Vector3.Dot(p - a, b - a) / (b - a).sqrMagnitude);
+            return Vector3.Distance(p, a + (b - a) * t);
         }
 
         static void GroundDressing(Transform world)
@@ -133,7 +129,7 @@ namespace Underfoot.Editor
             {
                 float a = Range(random, 0, Mathf.PI * 2), r = Mathf.Sqrt(Range(random, .02f, 1)) * 5.1f;
                 Vector3 p = new Vector3(Mathf.Cos(a) * r, .0016f + (i % 4) * .0005f, Mathf.Sin(a) * r);
-                if (OnWalkway(p)) continue;
+                if (OnWalkway(p) || InsideOakFootprint(p, 0)) continue;
                 float s = Range(random, .5f, 1.3f);
                 MeshShape("Soft ground patch", blob, ground, p, new Vector3(s * Range(random, .8f, 1.3f), 1, s), patches[i % 4])
                     .localRotation = Quaternion.Euler(0, Range(random, 0, 360), 0);
@@ -149,6 +145,7 @@ namespace Underfoot.Editor
             {
                 float a = Range(random, 0, Mathf.PI * 2), r = Mathf.Sqrt(Range(random, .03f, 1)) * 5.1f;
                 Vector3 p = new Vector3(Mathf.Cos(a) * r, .002f, Mathf.Sin(a) * r);
+                if (InsideOakFootprint(p, 0)) continue;
                 if (OnWalkway(p) && i % 3 != 0) continue; // a few leaves may drift onto the paths
                 if (OnWalkway(p)) p.y = .0035f;
                 var fallen = MeshShape("Autumn fallen leaf", leafMesh, ground, p, Vector3.one * Range(random, .045f, .09f), leafHues[i % 4]);

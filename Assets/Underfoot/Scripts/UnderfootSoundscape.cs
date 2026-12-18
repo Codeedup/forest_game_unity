@@ -11,22 +11,24 @@ namespace Underfoot
         public Text soundLabel;
         [Range(0, 1)] public float musicVolume = .42f;
         [Range(0, 1)] public float forestVolume = .52f;
+        [Range(0, 1)] public float waterVolume = .34f;
         public bool Muted { get; private set; }
-        public bool SpringRestored { get; private set; }
         public int ShrinkCueCount { get; private set; }
         public int GrowCueCount { get; private set; }
         public int VoiceLineCount { get; private set; }
-        float fade, waterFade, changedAt, cueReadyAt, sizeFrom, sizeTo;
+        float fade, changedAt, cueReadyAt, sizeFrom, sizeTo;
         bool pendingSize;
         int changedFrame;
 
         void Start()
         {
-            music.volume = forest.volume = 0;
-            feedback.volume = .22f; water.volume = 0;
+            music.volume = forest.volume = water.volume = 0;
+            feedback.volume = .22f;
             double start = AudioSettings.dspTime + .1;
             music.PlayScheduled(start);
             forest.PlayScheduled(start);
+            // The river inside the oak always flows; its spatial roll-off keeps it a near, local sound.
+            water.PlayScheduled(start);
         }
 
         void Update()
@@ -37,10 +39,11 @@ namespace Underfoot
             // The tiny home shelters the listener from the canopy without muting the scene.
             Vector3 local = demo.home.InverseTransformPoint(demo.player.transform.position);
             bool indoors = Mathf.Abs(local.x) < .14f && local.z > .04f && local.z < .4f;
-            forest.volume = Mathf.MoveTowards(forest.volume, forestVolume * fade * (indoors ? .55f : 1) * (SpringRestored ? 1 : .76f), Time.unscaledDeltaTime * .6f);
+            // The thick trunk muffles the wind and birds while the river fills the hollow.
+            float shelter = indoors ? .55f : demo.InCave ? .4f : 1;
+            forest.volume = Mathf.MoveTowards(forest.volume, forestVolume * fade * shelter, Time.unscaledDeltaTime * .6f);
             feedback.volume = Muted ? 0 : .22f;
-            waterFade = Mathf.MoveTowards(waterFade, SpringRestored ? 1 : 0, Time.unscaledDeltaTime * .8f);
-            water.volume = .28f * fade * waterFade;
+            water.volume = waterVolume * fade;
             // One cue after a deliberate adjustment finishes, including keyboard slider input.
             if (pendingSize && !Input.GetMouseButton(0) && Time.frameCount - changedFrame >= 3 &&
                 Time.unscaledTime - changedAt > .18f && Time.unscaledTime >= cueReadyAt)
@@ -75,19 +78,11 @@ namespace Underfoot
             return true;
         }
 
-        public void RestoreSpring()
-        {
-            if (SpringRestored) return;
-            SpringRestored = true;
-            water.Play();
-        }
-
         public void ResetFeedback()
         {
             pendingSize = false; cueReadyAt = changedAt = 0;
             ShrinkCueCount = GrowCueCount = VoiceLineCount = 0;
-            SpringRestored = false; waterFade = 0;
-            water.Stop(); water.volume = 0; feedback.Stop();
+            feedback.Stop();
             // Preserve the listener's mute preference across reset.
         }
 

@@ -1,6 +1,6 @@
 # Underfoot
 
-A hooded wanderer changes size to notice a woodland's overlooked details and find a welcoming home beneath its roots.
+A hooded wanderer changes size to notice a woodland's overlooked details, find a small door into a great hollow oak with a river running through it, and visit a welcoming home beneath its roots.
 
 ## Run
 
@@ -12,15 +12,17 @@ If rebuilding the procedural artwork is necessary, stop Play Mode and choose **U
 
 1. Show the hooded human wanderer, permanent leaf, roots and mushrooms. Walk with **WASD** and orbit with **right mouse drag**.
 2. Drag **YOUR HEIGHT** towards Tiny (8 cm). Moss, leaf lace and tiny mushrooms appear; releasing the slider gives one soft descending cue. Growing in open space gives a complementary rising cue. Blocked growth gives a text prompt instead of a successful grow sound.
-3. Approach Pip, just left of the stepping stones, and press **E**. Read his captions, then click **Quiet rootway** / **Squirrel clearing**, or press **1** / **2**. Both choices work with sound muted. **Escape** closes choices; stepping away also closes them.
-4. Follow the selected golden seed trail. The **quiet rootway** passes under the mossy arch and around a curled leaf. The **squirrel clearing** crosses Hazel's patrol: wait beside the cover stones, then cross behind her. A curious bump returns you to a nearby stone with a short recovery grace period, without damage.
-5. Both paths meet at the dry spring just before the home. Approach the visible twig and press **E ? Move the twig**. A dynamic Rigidbody impulse moves it clear; water returns along the channel, the lantern and window brighten, and Pip acknowledges the result in captions.
-6. Walk into the warm home and try growing: real geometry limits available height. Return to Tiny to move freely.
-7. Press **R** to restore the opening state, including the twig, route choice, patrol, dialogue, water audio and dim lantern. Try the other path.
+3. Approach Pip, just left of the stepping stones, and press **E**. His captions point to the little door in the old oak; press **E** again for a second line.
+4. Follow the trail of small glowing mushrooms (and the **OLD OAK >** sign) around the tip of the right-hand guardian root to an arched door at the foot of the oak. At human height the oak is simply a very large old tree and the door is knee-high: a 1.7 m wanderer cannot fit.
+5. Shrink and walk in. A gentle ramp leads up to the bank of a wide, glowing river that runs right through the hollow trunk, fed by a waterfall from a crack in the wall and slipping away under an arching root. At 8 cm the hall is about 40 body-heights across and the river is about 12 body-heights wide. Invisible bank rails keep a small walker from falling into the channel; a fallen mossy root is the bridge to the far bank and its giant glowing mushroom. Growing inside the doorway is limited by the real passage geometry.
+6. Walk into the warm home (always lit now) and try growing: real geometry limits available height. Return to Tiny to move freely.
+7. Press **R** to restore the opening state, including size, discoveries and dialogue.
 
-**M**, or **Sound on/off**, controls music, ambience, size cues and water. The mute preference survives reset. Size feedback waits until a slider adjustment finishes, with a short cooldown and a minimum change to avoid jitter. The route choice can be changed by talking to Pip again before clearing the spring. The two paths remain physically open; they converge at one shared puzzle.
+**M**, or **Sound on/off**, controls music, ambience, size cues and the river. The mute preference survives reset. Size feedback waits until a slider adjustment finishes, with a short cooldown and a minimum change to avoid jitter. The river loop is spatial, so it is heard near the oak door and fills the hollow, while the trunk muffles the forest ambience.
 
-Dialogue is captioned text with buttons and keyboard choices. Each of Pip's lines also plays a short original babble (under 2 s), synthesised in code from the caption by `UnderfootGnomeVoice.cs`: soft pentatonic blips that rise at a question. It is not speech; the captions carry every word, and it follows the sound toggle. No recorded speech, microphone capture, speech recognition, paid asset, network service or new package is used. The installed package manifest supplies no speech recognizer; microphone capture alone would not recognize words. Optional push-to-talk recognition remains a future option, with the same visible choices as a complete fallback.
+The earlier blocked-spring quest (route choice, squirrel patrol, seed trails and the twig) has been removed for now; the hollow oak is built by `Editor/UnderfootHollowOakBuilder.cs`.
+
+Dialogue is captioned text. Each of Pip's lines also plays a short original babble (under 2 s), synthesised in code from the caption by `UnderfootGnomeVoice.cs`: soft pentatonic blips that rise at a question. It is not speech; the captions carry every word, and it follows the sound toggle. No recorded speech, microphone capture, speech recognition, paid asset, network service or new package is used. The installed package manifest supplies no speech recognizer; microphone capture alone would not recognize words. Optional push-to-talk recognition remains a future option.
 
 ## Formative evidence
 
@@ -29,10 +31,10 @@ Dialogue is captioned text with buttons and keyboard choices. Each of Pip's line
 | C# object movement | `UnderfootPlayer.cs`: camera-relative CharacterController movement, gravity, turning and procedural walking |
 | Continuous mathematical relationship | `UnderfootDemo.cs`: logarithmic height slider; `UnderfootPlayer.cs` and `UnderfootCamera.cs`: height-dependent collision, speed and framing |
 | Logical conditions and spawning | `UnderfootDetails.cs`: below 50 cm, 34 moss clusters, raised leaf veins and bark relief appear; below 15 cm, 22 inkcap / rose bellcap colonies plus fine leaf veins and dew appear. All 59 created roots are reused, with hysteresis to prevent flicker |
-| Physics and collisions | `UnderfootSpring.cs`: one lodged twig becomes a dynamic Rigidbody, receives an impulse, and settles through gravity and contacts; the original seed prefab is preserved |
-| Interaction and discovery | `UnderfootGnome.cs` and `UnderfootDemo.cs`: range and height checks, captioned route choices, spring state, confined growth and home discovery |
+| Physics and collisions | `UnderfootPlayer.cs`: CharacterController gravity and contacts against the hollow oak's mesh colliders (door passage, ramp, river banks, bridge) and capsule-overlap growth limits. No dynamic Rigidbody is in the scene since the twig was removed; the original seed prefab is preserved |
+| Interaction and discovery | `UnderfootGnome.cs` and `UnderfootDemo.cs`: range and height checks, captioned hints, river-hall and home discovery, confined growth |
 | Reproducible authoring | `Editor/UnderfootBuilder.cs`: saved scene, original procedural models and built-in-renderer materials |
-| Sound | `UnderfootSoundscape.cs`: original flute and plucked-string tune, wind, leaf rustle, birds and faint insects; looping, mute fade, sheltered home ambience, debounced size cues and restored spring water |
+| Sound | `UnderfootSoundscape.cs`: original flute and plucked-string tune, wind, leaf rustle, birds and faint insects; looping, mute fade, sheltered home ambience, debounced size cues and a spatial river loop muffled forest inside the oak |
 
 Expand **Underfoot demo > Runtime - moss / tiny mushrooms** in the Play Mode hierarchy to inspect the created objects. They are instantiated on first crossing, hidden when growing, and reused thereafter, including after reset. The leaf details are attached to the permanent fallen leaf. Decorative detail has no colliders, and its meshes are combined by material to keep rendering costs modest. Legacy input and the built-in renderer are retained.
 
@@ -45,18 +47,20 @@ The woodland now reads as a storybook clearing at golden hour turning to dusk. E
 - **Living light:** bounded particle fireflies and motes (densest by the home), three soft canopy light shafts, and a gentle flicker on the home lights. Glows are emissive or additive; no extra real-time lights.
 - **Forest and ground:** tapered, bent trunks with root flares, layered canopies with warm tops and hanging moss, two darker outer rings fading into fog; colour patches, a worn path edge, autumn leaves, clover, forget-me-nots and buttercups (kept off the routes). Decoration is combined by material, with no colliders.
 - **The root home:** a curved root-wood vault, stone hearth with embers, round rug, books and jars, hanging herbs, a teapot with two cups and a tiny dusk window. Interior decoration sits on a layer the sun skips, so no light leaks through the walls.
-- **Characters:** the wanderer has shy eye glints, a pumpkin scarf, a stitched hem and an emissive hand lantern; Pip has rosy cheeks, a bulbous nose, a curled hat tip and a belt; Hazel has a smooth curled tail, a pale belly, big glossy eyes and rounded tufted ears.
+- **Characters:** the wanderer has shy eye glints, a pumpkin scarf, a stitched hem and an emissive hand lantern; Pip has rosy cheeks, a bulbous nose, a curled hat tip and a belt.
 - **Interface:** smaller parchment cards with dark ink text, captions low on screen, a lighter controls bar and an acorn slider handle.
-- **Spring moment:** the water shimmers turquoise, ripple rings spread, and glow-moss lights up along the bank segment by segment.
+- **River hall:** the river shimmers teal with ripple rings, a waterfall with mist and foam, glowing mushrooms, arching roots up the walls, hanging moss and a cool skylight beam. The interior sits on the sheltered layer with three interior-only lights, so nothing leaks onto the hut or clearing.
 - **Sound:** three soft synthesised evening crickets in the forest ambience (the music is unchanged).
 
-Review renders now include `00-dusk-wide`, `08-miniature-meadow`, `09-wanderer-portrait`, `10-hazel-closeup` and `10b-routes-overview` alongside the existing views.
+Review renders now include `00-dusk-wide`, `08-miniature-meadow`, `09-wanderer-portrait`, `10-oak-door-and-trail`, the `03`/`04*` hollow-oak views and `07-human-scale-oak` alongside the existing views.
 
 ## Checks and limits
 
 The feature branch uses Unity **6000.6.4f1**, built-in rendering and legacy input. Existing course examples and package versions are retained. `Underfoot > Verify saved demo in Play Mode` runs the actual controller and PhysX against the saved scene; results and camera renders are written to ignored `Logs/Underfoot/`. Save any current scene before using the command, which opens the saved demo and exits Play Mode when finished.
 
-On `feature/visual-charm`, the rebuild plus Play Mode walkthrough passes **all 65 checks** in Unity 6000.6.4f1 batch mode on Windows (including a new check that the dusk sky and image effect are supported), and every render was inspected after each step. One independent visual-style review of the final renders was carried out and its must-fix and should-fix findings were addressed. Windows is the available test platform; performance and appearance on a recent Mac, and standalone builds, remain unverified. Automated audio checks establish playback and signal data, not a human listening review (batch mode has no audio device, so live output RMS reads 0).
+For the hollow-oak pass (branch `model-slots`), the rebuilt walkthrough passes **all 43 checks** in Unity 6000.6.4f1 batch mode on Windows: the glowing trail to the door, growth limited inside the door, the ramp to the near bank, bank guards, the root bridge to the far bank, the 1.7 m wanderer kept out of the door, and the unchanged home, size, detail and sound checks. One visual-style review of the renders was done and its should-fix findings addressed.
+
+Earlier, on `feature/visual-charm`, the rebuild plus Play Mode walkthrough passed **all 65 checks** in Unity 6000.6.4f1 batch mode on Windows (including a new check that the dusk sky and image effect are supported), and every render was inspected after each step. One independent visual-style review of the final renders was carried out and its must-fix and should-fix findings were addressed. Windows is the available test platform; performance and appearance on a recent Mac, and standalone builds, remain unverified. Automated audio checks establish playback and signal data, not a human listening review (batch mode has no audio device, so live output RMS reads 0).
 
 ## Local project and Hub warning
 
@@ -76,4 +80,4 @@ Explain the concept, demonstrate movement / scale / spawning / physics, then sho
 
 Over the next three weeks, first stabilise navigation and the camera at all sizes; then improve close-up woodland detail, encounters and intentional audio; finally develop and verify the separate WebGL/WebAudio application and prepare documentation and walkthroughs. Confirm this plan against the official assessment brief and deadline. A musical companion involving the gnome is a possible direction, not an agreed web design.
 
-The main challenges are camera obstruction across scales, safe growth under roots, procedural art that holds up close, and a twig impulse that clears and settles reliably. The later final applications still need both visual and sonic elements; this formative prototype does not replace the official assessment requirements.
+The main challenges are camera obstruction across scales, safe growth under roots and through the oak door, and procedural art that holds up close. The later final applications still need both visual and sonic elements; this formative prototype does not replace the official assessment requirements.

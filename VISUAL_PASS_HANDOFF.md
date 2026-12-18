@@ -1,5 +1,7 @@
 # Underfoot: visual charm pass, handoff for Claude Code
 
+> **Update (21 Nov 2026, branch `model-slots`):** the blocked-spring quest (twig, route choice, Hazel, seed trails, `UnderfootSpring*`/`UnderfootSquirrel`) has been removed. The guardian tree is now a large hollow oak with a small door and a river hall inside (`Editor/UnderfootHollowOakBuilder.cs`). References below to the spring, routes and Hazel are historical; `UnderfootVerification.cs` now checks the oak trail, door, bank guards and root bridge instead.
+
 **Goal:** make the whole woodland feel **charming, moody and whimsical**, like a storybook clearing at golden hour turning to dusk, without breaking any gameplay. Dylan has given free rein on visuals.
 
 **Work in:** `C:\Users\dylan\dev\forst_game_blocked_spring` (a git worktree). Create branch `feature/visual-charm` from `feature/blocked-spring-prototype` (HEAD `bc6fec1`, pushed). Commit in small checkpoints. Pushing `feature/visual-charm` to GitHub is fine; never push or merge `main`.
