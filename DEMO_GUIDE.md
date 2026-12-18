@@ -34,7 +34,7 @@ Dialogue is captioned text. Each of Pip's lines also plays a short original babb
 | Physics and collisions | `UnderfootPlayer.cs`: CharacterController gravity and contacts against the hollow oak's mesh colliders (door passage, ramp, river banks, bridge) and capsule-overlap growth limits. No dynamic Rigidbody is in the scene since the twig was removed; the original seed prefab is preserved |
 | Interaction and discovery | `UnderfootGnome.cs` and `UnderfootDemo.cs`: range and height checks, captioned hints, river-hall and home discovery, confined growth |
 | Reproducible authoring | `Editor/UnderfootBuilder.cs`: saved scene, original procedural models and built-in-renderer materials |
-| Sound | `UnderfootSoundscape.cs`: original flute and plucked-string tune, wind, leaf rustle, birds and faint insects; looping, mute fade, sheltered home ambience, debounced size cues and a spatial river loop muffled forest inside the oak |
+| Sound | `UnderfootSoundscape.cs`: original flute and plucked-string tune, wind, leaf rustle, birds and faint insects; looping, mute fade, sheltered home ambience, debounced size cues and a spatial river loop; the forest ambience is muffled inside the oak |
 
 Expand **Underfoot demo > Runtime - moss / tiny mushrooms** in the Play Mode hierarchy to inspect the created objects. They are instantiated on first crossing, hidden when growing, and reused thereafter, including after reset. The leaf details are attached to the permanent fallen leaf. Decorative detail has no colliders, and its meshes are combined by material to keep rendering costs modest. Legacy input and the built-in renderer are retained.
 
