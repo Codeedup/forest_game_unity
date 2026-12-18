@@ -1,3 +1,5 @@
+> **Historical handoff.** The current Hollow Oak Awakening journey, controls and setup are in [DEMO_GUIDE.md](DEMO_GUIDE.md). Earlier quest and verification notes below describe previous branches.
+
 # Underfoot: visual charm pass, handoff for Claude Code
 
 > **Update (21 Nov 2026, branch `model-slots`):** the blocked-spring quest (twig, route choice, Hazel, seed trails, `UnderfootSpring*`/`UnderfootSquirrel`) has been removed. The guardian tree is now a large hollow oak with a small door and a river hall inside (`Editor/UnderfootHollowOakBuilder.cs`). References below to the spring, routes and Hazel are historical; `UnderfootVerification.cs` now checks the oak trail, door, bank guards and root bridge instead.

@@ -3,14 +3,13 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Underfoot.Editor
 {
-    // Explicit, repeatable authoring command. Nothing generates on import or on entering Play Mode.
+    // Explicit, repeatable authoring command. No automatic regeneration on scene load or Play.
     public static partial class UnderfootBuilder
     {
         const string Root = "Assets/Underfoot";
@@ -45,8 +44,8 @@ namespace Underfoot.Editor
             Colour("Scarf", "D0703F"); Colour("Rosy", "E2867C"); Colour("SquirrelBelly", "EBD3AE");
             Colour("EyeGloss", "2B211E"); Colour("Glint", "FFF4DC", true); Colour("LanternGlass", "FFC870", true);
             palette["EyeGloss"].SetFloat("_Glossiness", .92f);
-            palette["Glint"].SetColor("_EmissionColor", Hex("FFF4DC") * 2.2f);
-            palette["LanternGlass"].SetColor("_EmissionColor", Hex("FFC870") * 2.4f);
+            palette["Glint"].SetColor("_EmissionColor", Hex("FFF4DC") * 1.32f);
+            palette["LanternGlass"].SetColor("_EmissionColor", Hex("FFC870") * 1.58f);
             Colour("GlowMoss", "8FF5C8", true); palette["GlowMoss"].SetColor("_EmissionColor", Hex("8FF5C8") * 2.2f);
             Colour("DryBed", "5A4636"); Colour("FaceSkin", "E4BE9C", true);
             palette["FaceSkin"].SetColor("_EmissionColor", Hex("E4BE9C") * .22f);
@@ -72,9 +71,7 @@ namespace Underfoot.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Lighting();
             var world = Group("Woodland clearing");
-            Shape("Earth island", PrimitiveType.Cylinder, world, new Vector3(0, -.18f, 0), new Vector3(12, .14f, 12), "Earth", true);
-            Shape("Mossy clearing", PrimitiveType.Cylinder, world, new Vector3(0, -.04f, 0), new Vector3(11.8f, .04f, 11.8f), "Moss", true);
-            // A level ground collider is deliberate: close-up decoration never removes the walking surface.
+            var hollow = BuildShrinkingHollow(world);
             MeshShape("Meandering earth path", SaveMesh("Footpath", Footpath()), world, Vector3.zero, Vector3.one, "Path");
             Trees(world);
             var cave = HollowOakInterior(world);
@@ -102,9 +99,10 @@ namespace Underfoot.Editor
             GroundDressing(world);
             LivingLight(world);
             Boundary(world);
+            ArtPass(world, cave, home);
 
             var playerObject = Group("Wanderer - player");
-            playerObject.position = new Vector3(-.18f, .004f, -.39f);
+            playerObject.position = new Vector3(-.34f, .004f, -3.8f);
             var cc = playerObject.gameObject.AddComponent<CharacterController>();
             cc.slopeLimit = 48;
             var player = playerObject.gameObject.AddComponent<UnderfootPlayer>();
@@ -144,9 +142,12 @@ namespace Underfoot.Editor
             var soundscape = Soundscape(systems, demo);
             demo.soundscape = soundscape; gnome.sound = soundscape;
             soundscape.water.transform.position = cave.position + Vector3.up * .1f;
-            UI(demo, soundscape);
+            demo.hollow = hollow; hollow.demo = demo;
+            demo.river = BuildRiverSong(demo, homeGlow);
+            demo.guide = BuildGuide(demo);
+            AccessibleUI(demo, soundscape);
             EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new IOException("Could not save " + ScenePath);
             var scenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene(ScenePath, true) };
             foreach (var existing in EditorBuildSettings.scenes) if (existing.path != ScenePath) scenes.Add(existing);
             if (!scenes.Exists(s => s.path == "Assets/Scenes/SampleScene.unity")) scenes.Add(new EditorBuildSettingsScene("Assets/Scenes/SampleScene.unity", false));
@@ -247,6 +248,7 @@ namespace Underfoot.Editor
                 Vector3 p = new Vector3(Mathf.Cos(a) * 4.6f, 0, Mathf.Sin(a) * 4.6f);
                 if (Vector3.Distance(p, OakCentre) < OakOuter + .95f) continue; // the hollow oak takes their place
 
+                if (p.z < -4 && Mathf.Abs(p.x) < 1.5f) p.x = Mathf.Sign(p.x) * 2.35f;
                 float h = 3 + (i % 3) * .6f;
                 // The original trunk collider is kept exactly; only its plain cylinder is hidden.
                 Shape("Woodland trunk collider", PrimitiveType.Cylinder, parent, p + Vector3.up * h / 2, new Vector3(.35f, h / 2, .42f), "Bark", true)
@@ -271,7 +273,7 @@ namespace Underfoot.Editor
                 float angle = (float)random.NextDouble() * Mathf.PI * 2;
                 float radius = 1.45f + (float)random.NextDouble() * 3.6f;
                 Vector3 p = new Vector3(Mathf.Cos(angle) * radius, 0, Mathf.Sin(angle) * radius);
-                if (InsideOakFootprint(p, .35f) || NearOakTrail(p, .28f)) continue; // keep the oak door route clear
+                if (InsideOakFootprint(p, .35f) || NearOakTrail(p, .28f) || NearHollow(p, .4f) || (p.z < -2 && Mathf.Abs(p.x) < .65f)) continue; // keep the oak door route clear
                 if (i % 4 == 0) Shape("Soft woodland stone", PrimitiveType.Sphere, parent, p, new Vector3(.28f, .15f, .22f), "Stone", true);
                 else if (PlaceModel("Grass", parent, p, .3f, i * 51f) is Transform grass) grass.name = "Grass tuft";
                 else
@@ -290,7 +292,7 @@ namespace Underfoot.Editor
             {
                 float a = i * Mathf.PI * 2 / 24;
                 var wall = new GameObject("Clearing edge", typeof(BoxCollider)).transform;
-                wall.SetParent(boundary, false); wall.position = new Vector3(Mathf.Sin(a) * 5.3f, 1.8f, Mathf.Cos(a) * 5.3f);
+                wall.gameObject.layer = 2; wall.SetParent(boundary, false); wall.position = new Vector3(Mathf.Sin(a) * 5.3f, 1.8f, Mathf.Cos(a) * 5.3f);
                 wall.rotation = Quaternion.Euler(0, a * Mathf.Rad2Deg, 0);
                 wall.GetComponent<BoxCollider>().size = new Vector3(1.5f, 4, .15f);
             }
@@ -329,19 +331,27 @@ namespace Underfoot.Editor
             {
                 Shape("Deep hood", PrimitiveType.Sphere, body, new Vector3(0, .805f, -.006f), new Vector3(.38f, .38f, .34f), "Plum");
                 MeshShape("Drooping hood fold", hoodFold, body, Vector3.zero, Vector3.one, "Plum");
-                Shape("Shadow within hood", PrimitiveType.Sphere, body, new Vector3(0, .79f, .127f), new Vector3(.234f, .248f, .04f), "FaceShadow");
-                Shape("Small visible face", PrimitiveType.Sphere, body, new Vector3(0, .778f, .149f), new Vector3(.138f, .13f, .032f), "FaceSkin");
+                Shape("Shadow within hood", PrimitiveType.Sphere, body, new Vector3(0, .79f, .151f), new Vector3(.234f, .248f, .04f), "FaceShadow");
+                Shape("Small visible face", PrimitiveType.Sphere, body, new Vector3(0, .778f, .174f), new Vector3(.138f, .13f, .032f), "FaceSkin");
                 Shape("Cloak clasp", PrimitiveType.Sphere, body, new Vector3(0, .64f, .17f), Vector3.one * .047f, "Gold");
-                Shape("Satchel", PrimitiveType.Sphere, body, new Vector3(.19f, .34f, -.04f), new Vector3(.18f, .22f, .12f), "Wood");
+                Shape("Satchel", PrimitiveType.Sphere, body, new Vector3(.19f, .34f, -.04f), new Vector3(.18f, .22f, .12f), "Boot");
                 // A hint of a face: two warm glints in the hood shadow.
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Shape("Shy eye", PrimitiveType.Sphere, body, new Vector3(side * .03f, .787f, .161f), new Vector3(.024f, .028f, .012f), "EyeGloss");
-                    Shape("Eye glint", PrimitiveType.Sphere, body, new Vector3(side * .026f, .794f, .168f), Vector3.one * .012f, "Glint");
+                    Shape("Shy eye", PrimitiveType.Sphere, body, new Vector3(side * .03f, .787f, .186f), new Vector3(.024f, .028f, .012f), "EyeGloss");
+                    Shape("Eye glint", PrimitiveType.Sphere, body, new Vector3(side * .026f, .794f, .193f), Vector3.one * .012f, "Glint");
                 }
                 Shape("Warm knitted scarf", PrimitiveType.Sphere, body, new Vector3(0, .662f, .012f), new Vector3(.3f, .075f, .29f), "Scarf");
                 Tube("Scarf tail", body, new Vector3(.06f, .65f, .13f), new Vector3(.085f, .5f, .165f), .03f, "Scarf");
                 Shape("Scarf tail fringe", PrimitiveType.Sphere, body, new Vector3(.086f, .49f, .166f), new Vector3(.065f, .02f, .03f), "Gold");
+                // Follow the taper of the coat so the embroidery sits clear of the hood fold.
+                Tube("Sprig stem", body, new Vector3(-.06f, .242f, -.19f), new Vector3(.06f, .388f, -.143f), .005f, "Gold");
+                for (int i = 0; i < 3; i++)
+                {
+                    float d = -.045f + i * .035f;
+                    Shape("Embroidered leaf", PrimitiveType.Sphere, body, new Vector3(d + .019f, .315f + d, -.169f + d * .35f),
+                        new Vector3(.052f, .022f, .015f), "Gold").localRotation = Quaternion.Euler(0, 0, -12);
+                }
                 // Running stitches around the cloak hem.
                 for (int i = 0; i < 18; i++)
                 {
@@ -358,6 +368,8 @@ namespace Underfoot.Editor
                 feet[i] = Group("Walking foot pivot", body); feet[i].localPosition = new Vector3(side * .105f, .17f, 0);
                 Shape("Soft boot", PrimitiveType.Capsule, feet[i], new Vector3(0, -.095f, .025f), new Vector3(.13f, .075f, .19f), "Boot");
                 arms[i] = Group("Arm gesture pivot", body); arms[i].localPosition = new Vector3(side * .185f, .60f, 0);
+                Shape("Gathered shoulder", PrimitiveType.Sphere, body, new Vector3(side * .16f, .56f, 0),
+                    new Vector3(.155f, .15f, .14f), gnome ? "Coat" : "PlumLight");
                 Shape("Sleeve", PrimitiveType.Capsule, arms[i], new Vector3(side * .038f, -.115f, 0), new Vector3(.1f, .12f, .10f), gnome ? "Coat" : "Plum");
                 var palm = Shape("Hand", PrimitiveType.Sphere, arms[i], new Vector3(side * .05f, -.24f, .015f), Vector3.one * .085f, "Skin");
                 if (i == 1) hand = palm;
@@ -572,6 +584,9 @@ namespace Underfoot.Editor
         {
             var sound = systems.AddComponent<UnderfootSoundscape>(); sound.demo = demo;
             sound.music = AudioTrack(systems.transform, "Original meadow tune", "Underfoot_Meadow_Waltz.wav");
+            sound.song = AudioTrack(systems.transform, "Song of the oak", "Underfoot_Oak.wav");
+            sound.lift = FeedbackClip("Underfoot_Lift.wav");
+            sound.chime = FeedbackClip("Underfoot_Chime.wav");
             sound.forest = AudioTrack(systems.transform, "Wind, leaf rustle and woodland birds", "Underfoot_Forest_Air.wav");
             sound.shrinkCue = FeedbackClip("Underfoot_Shrink.wav"); sound.growCue = FeedbackClip("Underfoot_Grow.wav");
             sound.feedback = new GameObject("Size adjustment cues", typeof(AudioSource)).GetComponent<AudioSource>();
@@ -617,71 +632,6 @@ namespace Underfoot.Editor
             return SavePrefab(root, "GoldenSeed");
         }
 
-        // Storybook interface: small parchment cards with a soft ink border, dark ink text, captions low on screen.
-        const string Ink = "2A1A10", SoftInk = "52391F", Parchment = "F3E6C6";
-        static void UI(UnderfootDemo demo, UnderfootSoundscape soundscape)
-        {
-            var canvas = new GameObject("Underfoot interface", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvas.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1440, 900); scaler.matchWidthOrHeight = .5f;
-            var top = Panel("Title card", canvas.transform, new Vector2(20, -18), new Vector2(286, 62), new Vector2(0, 1));
-            TextAt("UNDERFOOT", top, new Vector2(14, -6), new Vector2(260, 32), 25, "5B2E3C").fontStyle = FontStyle.Bold;
-            TextAt("A small wanderer. A world worth noticing.", top, new Vector2(15, -37), new Vector2(262, 20), 14, SoftInk).fontStyle = FontStyle.Italic;
-            var soundButton = Panel("Sound toggle", canvas.transform, new Vector2(20, -86), new Vector2(118, 26), new Vector2(0, 1));
-            var button = soundButton.gameObject.AddComponent<Button>(); button.targetGraphic = soundButton.GetComponent<Image>();
-            // Persistent event survives saving/reloading the generated scene.
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(button.onClick, soundscape.ToggleMute);
-            soundscape.soundLabel = TextAt("Sound on  [M]", soundButton, new Vector2(10, -3), new Vector2(104, 20), 14, SoftInk);
-            var quest = Panel("Hollow oak objective", canvas.transform, new Vector2(20, -118), new Vector2(286, 54), new Vector2(0, 1));
-            demo.questLabel = TextAt("", quest, new Vector2(12, -6), new Vector2(264, 44), 15, Ink);
-            var size = Panel("Size card", canvas.transform, new Vector2(-20, -18), new Vector2(262, 88), new Vector2(1, 1));
-            TextAt("YOUR HEIGHT", size, new Vector2(14, -9), new Vector2(150, 20), 13, SoftInk).fontStyle = FontStyle.Bold;
-            demo.heightLabel = TextAt("1.70 m", size, new Vector2(160, -5), new Vector2(90, 26), 19, Ink);
-            demo.heightLabel.alignment = TextAnchor.UpperRight;
-            TextAt("Tiny", size, new Vector2(14, -65), new Vector2(80, 18), 13, SoftInk);
-            TextAt("Human", size, new Vector2(190, -65), new Vector2(60, 18), 13, SoftInk).alignment = TextAnchor.UpperRight;
-            var sliderObj = UIObject("Continuous size slider", size, new Vector2(16, -34), new Vector2(230, 28));
-            var slider = sliderObj.gameObject.AddComponent<Slider>(); slider.minValue = 0; slider.maxValue = 1; slider.value = 1;
-            var track = UIObject("Track", sliderObj, new Vector2(0, -11), new Vector2(230, 6));
-            var trackImage = track.gameObject.AddComponent<Image>(); trackImage.color = Hex("9C8160");
-            trackImage.sprite = BuiltinSprite("UI/Skin/UISprite.psd"); trackImage.type = Image.Type.Sliced; trackImage.pixelsPerUnitMultiplier = 3;
-            var handleArea = new GameObject("Handle area", typeof(RectTransform)).GetComponent<RectTransform>(); handleArea.SetParent(sliderObj, false);
-            handleArea.anchorMin = Vector2.zero; handleArea.anchorMax = Vector2.one; handleArea.offsetMin = new Vector2(9, 0); handleArea.offsetMax = new Vector2(-9, 0);
-            // A tiny acorn handle: a round gold nut under a brown cap with a stalk.
-            var handle = new GameObject("Acorn handle", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>(); handle.SetParent(handleArea, false);
-            handle.sizeDelta = new Vector2(20, 2); // the slider stretches it to the 28px track height
-            var nut = handle.GetComponent<Image>(); nut.sprite = BuiltinSprite("UI/Skin/Knob.psd"); nut.color = Hex("E0A84E");
-            var cap = UIObject("Acorn cap", handle, new Vector2(-2, 1), new Vector2(24, 11));
-            var capImage = cap.gameObject.AddComponent<Image>(); capImage.color = Hex("6E4A2E"); capImage.raycastTarget = false;
-            capImage.sprite = BuiltinSprite("UI/Skin/UISprite.psd"); capImage.type = Image.Type.Sliced; capImage.pixelsPerUnitMultiplier = 2;
-            var stalk = UIObject("Acorn stalk", handle, new Vector2(8.5f, 6), new Vector2(3, 6));
-            var stalkImage = stalk.gameObject.AddComponent<Image>(); stalkImage.color = Hex("6E4A2E"); stalkImage.raycastTarget = false;
-            slider.handleRect = handle; slider.targetGraphic = nut; slider.navigation = new Navigation { mode = Navigation.Mode.None };
-            // The entire 28px track is clickable, in addition to the handle.
-            var hit = sliderObj.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0);
-            demo.sizeSlider = slider;
-            var bottom = Panel("Controls and prompt", canvas.transform, new Vector2(0, 14), new Vector2(640, 52), new Vector2(.5f, 0));
-            bottom.GetComponent<Image>().color = WithAlpha(Parchment, .72f);
-            demo.promptLabel = TextAt("", bottom, new Vector2(14, -5), new Vector2(612, 24), 17, Ink); demo.promptLabel.alignment = TextAnchor.MiddleCenter;
-            var controls = TextAt("WASD  Walk   ·   Right-drag  Look   ·   E  Talk to Pip   ·   R  Reset", bottom, new Vector2(14, -29), new Vector2(612, 18), 13, SoftInk);
-            controls.alignment = TextAnchor.MiddleCenter;
-            var message = Panel("Story message", canvas.transform, new Vector2(0, 76), new Vector2(620, 62), new Vector2(.5f, 0));
-            message.GetComponent<Image>().color = WithAlpha(Parchment, .9f);
-            demo.messageLabel = TextAt("", message, new Vector2(16, -6), new Vector2(588, 50), 19, Ink); demo.messageLabel.alignment = TextAnchor.MiddleCenter;
-            // Empty dialogue should leave the landscape visible.
-            var visibility = message.gameObject.AddComponent<UnderfootMessagePanel>(); visibility.message = demo.messageLabel;
-            new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-        }
-
-        static RectTransform Panel(string name, Transform parent, Vector2 position, Vector2 size, Vector2 anchor)
-        {
-            var rect = UIObject(name, parent, position, size); rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
-            var image = rect.gameObject.AddComponent<Image>(); image.color = WithAlpha(Parchment, .86f);
-            image.sprite = BuiltinSprite("UI/Skin/UISprite.psd"); image.type = Image.Type.Sliced; image.pixelsPerUnitMultiplier = 1.2f;
-            var border = rect.gameObject.AddComponent<Outline>(); border.effectColor = WithAlpha("7A5A3A", .55f); border.effectDistance = new Vector2(1.5f, -1.5f);
-            return rect;
-        }
         static Sprite BuiltinSprite(string path) => AssetDatabase.GetBuiltinExtraResource<Sprite>(path);
         static Color WithAlpha(string hex, float alpha) { var c = Hex(hex); c.a = alpha; return c; }
         static RectTransform UIObject(string name, Transform parent, Vector2 position, Vector2 size)
@@ -737,7 +687,14 @@ namespace Underfoot.Editor
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!material) { material = new Material(Shader.Find("Standard")); AssetDatabase.CreateAsset(material, path); }
             material.color = Hex(hex); material.SetFloat("_Glossiness", .16f);
-            if (emission) { material.EnableKeyword("_EMISSION"); material.SetColor("_EmissionColor", Hex(hex) * .8f); }
+            if (emission)
+            {
+                // The Standard inspector strips the keyword on reimport if the material
+                // retains the default EmissiveIsBlack flag, even with an HDR colour.
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                material.SetColor("_EmissionColor", Hex(hex) * .65f);
+                material.EnableKeyword("_EMISSION");
+            }
             EditorUtility.SetDirty(material); palette[name] = material;
         }
         static Color Hex(string hex) { ColorUtility.TryParseHtmlString("#" + hex, out var colour); return colour; }

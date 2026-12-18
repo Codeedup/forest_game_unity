@@ -11,6 +11,18 @@ The deterministic source is `Tools/generate_underfoot_audio.py` at the repositor
 
 - `Underfoot_Shrink.wav`: 0.60-second soft descending glass/wood tone with filtered leaf rustle.
 - `Underfoot_Grow.wav`: 0.68-second warmer ascending pluck and gentle upper note.
-- `Underfoot_Spring.wav`: 6-second quiet stereo stream with synthesized droplets, now the always-flowing river inside the hollow oak.
+- `Underfoot_Spring.wav`: 6-second quiet stereo stream with synthesized droplets, mixed at a trickle behind the runestones and brought forward as the river returns.
 
 These are original procedural designs, with no imported samples or voice recordings. Run `python Tools/generate_underfoot_feedback.py` (NumPy) to regenerate only these three clips, leaving the original music and forest ambience untouched. Playback level, mute and reset are handled by `UnderfootSoundscape.cs`. No speech output or microphone recognition is included; Pip always uses captions.
+
+## The oak’s song
+
+These three assets were composed and synthesised for Underfoot. No external recordings, sample packs, licensed melodies or source downloads were used. Run `python -B Tools/generate_oak_song.py` with NumPy from the project root to regenerate the 44.1 kHz, 16-bit stereo masters.
+
+| Asset | Role |
+| --- | --- |
+| `Underfoot_Lift.wav` | A rising glass figure for the 1.65-second lift |
+| `Underfoot_Chime.wav` | A short landing response at each cradle |
+| `Underfoot_Oak.wav` | A 16-bar G major loop in 6/8, with harp, flute and vowel-like synthesis, crossfaded from the meadow theme on the final landing |
+
+`UnderfootGnomeVoice.cs` also synthesises short nonverbal sounds from Pip’s captions. Voice and spells share the effects level. The song uses the music level, and the stream shares the ambience level with the forest. Master mute applies to all three.

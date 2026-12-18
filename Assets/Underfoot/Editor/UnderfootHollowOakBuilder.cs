@@ -31,17 +31,18 @@ namespace Underfoot.Editor
 
         static void OakPalette()
         {
+            RiverPalette();
             Colour("CaveBark", "6B4E40"); Colour("CaveMoss", "40573B"); Colour("CaveStone", "6F7782");
             // The oak's own bark is a touch warmer and lighter than the ring trees, so it reads as the landmark.
             Colour("OakBark", "7A5A45"); Colour("RiverShade", "1D5568", true);
             palette["RiverShade"].SetColor("_EmissionColor", Hex("1D5568") * .25f);
-            Colour("GlowCapTrail", "63D9D2", true); palette["GlowCapTrail"].SetColor("_EmissionColor", Hex("7FF3E8") * 2.8f);
+            Colour("GlowCapTrail", "63D9D2", true); palette["GlowCapTrail"].SetColor("_EmissionColor", Hex("7FF3E8") * 1.28f);
             palette["GlowPool"] = Glow("GlowPool", "5FEDE0", .32f, 0);
             palette["GlowRiverCore"] = Glow("GlowRiverCore", "4FE0D8", .2f, 1);
-            Colour("GlowCap", "63D9D2", true); palette["GlowCap"].SetColor("_EmissionColor", Hex("63E6DC") * 1.7f);
-            Colour("GlowGill", "B8FFF4", true); palette["GlowGill"].SetColor("_EmissionColor", Hex("B8FFF4") * 2.4f);
+            Colour("GlowCap", "63D9D2", true); palette["GlowCap"].SetColor("_EmissionColor", Hex("63E6DC") * .89f);
+            Colour("GlowGill", "B8FFF4", true); palette["GlowGill"].SetColor("_EmissionColor", Hex("B8FFF4") * 1.62f);
             Colour("GlowStem", "D8EEE8", true); palette["GlowStem"].SetColor("_EmissionColor", Hex("A8E8E0") * .35f);
-            Colour("Foam", "E8FBFF", true); palette["Foam"].SetColor("_EmissionColor", Hex("CFF6FF") * .9f);
+            Colour("Foam", "E8FBFF", true); palette["Foam"].SetColor("_EmissionColor", Hex("CFF6FF") * .42f);
             Colour("RiverWater", "17607A", true);
             var river = palette["RiverWater"];
             river.shader = Shader.Find("Underfoot/Spring Water");
@@ -324,10 +325,7 @@ namespace Underfoot.Editor
             var floorMesh = SaveMesh("OakCaveFloor", CaveFloor());
             var floor = MeshShape("Mossy floor and river banks", floorMesh, cave, Vector3.zero, Vector3.one, "CaveMoss");
             floor.gameObject.AddComponent<MeshCollider>().sharedMesh = floorMesh;
-            MeshShape("Wide glowing river", SaveMesh("OakRiver", RiverSurface(.03f, WaterLevel, false)), cave, Vector3.zero, Vector3.one, "RiverWater")
-                .GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-            // A soft brighter current down the middle, so the river seems lit from within.
-            MeshShape("Glowing current", SaveMesh("OakRiverCore", RiverSurface(.26f, WaterLevel + .003f, true)), cave, Vector3.zero, Vector3.one, "GlowRiverCore")
+            MeshShape("Wide glowing river", SaveMesh("OakRiver", RiverSurface(.03f, WaterLevel)), cave, Vector3.zero, Vector3.one, "SingingRiver")
                 .GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             RiverGuards(cave);
             RootBridge(cave);
@@ -349,6 +347,7 @@ namespace Underfoot.Editor
             }
             foreach (var t in cave.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = ShelteredLayer;
 
+            foreach (Transform guard in cave.Find("Invisible river-bank guards")) guard.gameObject.layer = 2;
             OakTrail(world);
             return cave;
         }
@@ -391,8 +390,8 @@ namespace Underfoot.Editor
             mesh.SetVertices(v); mesh.SetTriangles(t, 0); mesh.RecalculateNormals(); mesh.RecalculateBounds(); return mesh;
         }
 
-        // The river ribbon, inset from each bank by 'inset'. For the glow line, UV.x runs across and UV.y sits mid-beam.
-        static Mesh RiverSurface(float inset, float level, bool glowLine)
+        // UV.x runs across the water, UV.y follows the channel in metres.
+        static Mesh RiverSurface(float inset, float level)
         {
             var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
             const int count = 84;
@@ -400,13 +399,13 @@ namespace Underfoot.Editor
             {
                 float x = -1.68f + i * 3.36f / count, half = RiverHalfWidth(x) - inset, z = RiverCentre(x);
                 v.Add(new Vector3(x, level, z - half)); v.Add(new Vector3(x, level, z + half));
-                uv.Add(new Vector2(0, .45f)); uv.Add(new Vector2(1, .45f));
+                uv.Add(new Vector2(0, x)); uv.Add(new Vector2(1, x));
                 if (i == 0) continue;
                 int a = (i - 1) * 2, b = i * 2, c = i * 2 + 1, d = (i - 1) * 2 + 1;
                 t.AddRange(new[] { a, d, c, a, c, b });
             }
             var mesh = new Mesh(); mesh.SetVertices(v); mesh.SetTriangles(t, 0);
-            if (glowLine) mesh.SetUVs(0, uv);
+            mesh.SetUVs(0, uv);
             mesh.RecalculateNormals(); mesh.RecalculateBounds(); return mesh;
         }
 
@@ -423,15 +422,15 @@ namespace Underfoot.Editor
                     Vector3 p1 = new Vector3(x1, 0, RiverCentre(x1) + side * (RiverHalfWidth(x1) + .012f));
                     if (Mathf.Min(new Vector2(p0.x, p0.z).magnitude, new Vector2(p1.x, p1.z).magnitude) > OakInner + .02f) continue;
                     var box = new GameObject("Bank guard", typeof(BoxCollider)).transform; box.SetParent(guards, false);
-                    box.localPosition = (p0 + p1) * .5f + Vector3.up * (BankHeight + .25f);
+                    box.localPosition = (p0 + p1) * .5f + Vector3.up * (BankHeight + 1.15f);
                     box.localRotation = Quaternion.LookRotation(p1 - p0);
-                    box.GetComponent<BoxCollider>().size = new Vector3(.02f, .5f, (p1 - p0).magnitude + .012f);
+                    box.GetComponent<BoxCollider>().size = new Vector3(.02f, 2.3f, (p1 - p0).magnitude + .012f);
                 }
             foreach (int side in new[] { -1, 1 })
             {
                 var rail = new GameObject("Bridge side guard", typeof(BoxCollider)).transform; rail.SetParent(guards, false);
-                rail.localPosition = new Vector3(side * .09f, BankHeight + .25f, .2f);
-                rail.GetComponent<BoxCollider>().size = new Vector3(.02f, .5f, 1.08f);
+                rail.localPosition = new Vector3(side * .09f, BankHeight + 1.15f, .2f);
+                rail.GetComponent<BoxCollider>().size = new Vector3(.02f, 2.3f, 1.08f);
             }
         }
 
@@ -565,7 +564,7 @@ namespace Underfoot.Editor
                 new Vector4(.88f, 0, -.8f, .09f), new Vector4(-.48f, 0, -1.22f, .07f), new Vector4(.52f, 0, -1.28f, .06f), new Vector4(-.2f, 0, .98f, .06f),
                 new Vector4(.14f, 0, 1.05f, .07f),
                 // Small glowing clusters on the near bank, so the first view from the door has light underfoot.
-                new Vector4(-.3f, 0, -.72f, .05f), new Vector4(-.34f, 0, -.66f, .035f), new Vector4(.3f, 0, -.62f, .045f), new Vector4(.36f, 0, -.68f, .03f),
+                new Vector4(-.66f, 0, -.82f, .05f), new Vector4(-.72f, 0, -.78f, .035f), new Vector4(.68f, 0, -.64f, .045f), new Vector4(.74f, 0, -.71f, .03f),
                 new Vector4(-.6f, 0, -.48f, .04f), new Vector4(.62f, 0, -.42f, .05f), new Vector4(.45f, 0, -1.12f, .045f), new Vector4(-.22f, 0, -1.12f, .04f),
                 new Vector4(-.25f, 0, -.45f, .03f), new Vector4(.22f, 0, -.42f, .035f) };
             int index = 0;

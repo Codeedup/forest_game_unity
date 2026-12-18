@@ -13,8 +13,8 @@ namespace Underfoot
         public bool CanInteract => player.Height <= maximumHeight &&
             Vector3.Distance(player.transform.position, transform.position) < interactionRange;
         static readonly string[] lines = {
-            "Pip: Evening, wanderer! See the little door in the old oak?\nFollow the glowing mushrooms around the big root.",
-            "Pip: A whole river runs inside that tree.\nIt only looks small from out here."
+            "Pip: See the oak door beyond the glowing caps?\nThree runestones have stopped our river's song.",
+            "Pip: Face the stones by the falls. Press E to lift each one."
         };
         int nextLine;
         float dialogueUntil;
@@ -23,12 +23,13 @@ namespace Underfoot
         void Awake()
         {
             idleRotation = model.rotation;
-            if (!sound) sound = FindFirstObjectByType<UnderfootSoundscape>();
+            if (!sound) sound = FindAnyObjectByType<UnderfootSoundscape>();
         }
 
         void Update()
         {
             if (player.ControlsEnabled && Input.GetKeyDown(KeyCode.E)) Interact();
+            if (sound.demo.InCave) EndConversation();
             bool talking = Time.time <= dialogueUntil;
             if (!talking) Dialogue = "";
             Vector3 direction = player.transform.position - transform.position; direction.y = 0;
@@ -41,10 +42,15 @@ namespace Underfoot
         public bool Interact()
         {
             if (!CanInteract) return false;
-            Say(lines[nextLine], 10);
+            if (sound.demo.river.Restored) Welcome();
+            else Say(lines[nextLine], 12);
             nextLine = (nextLine + 1) % lines.Length;
             return true;
         }
+
+        public void Welcome() => Say("Pip: The old oak is singing again!\nCome in, wanderer. I saved you a seat by the fire.", 12);
+
+        public void EndConversation() { dialogueUntil = 0; Dialogue = ""; }
 
         void Say(string text, float seconds)
         {

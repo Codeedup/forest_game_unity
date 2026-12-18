@@ -1,10 +1,20 @@
 # Forest Game Unity
 
-The **Underfoot** woodland prototype is ready to open at `Assets/Underfoot/Scenes/UnderfootDemo.unity`. See [DEMO_GUIDE.md](DEMO_GUIDE.md) for controls, the presentation sequence and verification notes. The course exercise below is preserved in `SampleScene`.
+## Underfoot · The Hollow Oak Awakening
+
+Shrink into the woodland, lift three enchanted runestones and bring the oak’s song back to its roots. See the [current run guide](DEMO_GUIDE.md) for controls, the route and testing commands, and [project notes](AWAKENING_NOTES.md) for the graphics and sound explanation and verification limits.
+
+Open this repository in **Unity 6000.6.4f1**, open `Assets/Underfoot/Scenes/UnderfootDemo.unity` and press **Play**. The branch includes the saved scene and its generated assets. The preserved course exercise is in `Assets/Scenes/SampleScene.unity`.
+
+[Watch the walkthrough](Evidence/Underfoot.mp4) · [See the Play Mode results](Evidence/walkthrough.txt)
+
+![The oak’s song returning](Evidence/04h-song-wave.png)
+
+## Preserved course exercise
 
 This repository is a Unity project for the formative assessment. The Unity project files (`Assets`, `Packages`, and `ProjectSettings`) are at the repository root.
 
-## Overview
+### Falling blocks in SampleScene
 
 The task is to reconstruct the falling blocks and hinged platform scene demonstrated in Session 5.
 

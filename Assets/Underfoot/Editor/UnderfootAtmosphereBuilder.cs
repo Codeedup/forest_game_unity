@@ -32,8 +32,8 @@ namespace Underfoot.Editor
                 new Vector2(5, 9), Glow("GlowFirefly", "E9F08A", 8f, 0), .2f, true);
 
             // Three soft beams slanting down through the canopy, combined into one draw call.
-            var shaftMaterial = Glow("GlowShaft", "FFC27A", .085f, 1);
-            Vector3 towardSun = Quaternion.Euler(30, 48, 0) * Vector3.back;
+            var shaftMaterial = Glow("GlowShaft", "FFD193", .066f, 1);
+            Vector3 towardSun = Quaternion.Euler(39, 38, 0) * Vector3.back;
             var parts = new List<CombineInstance>();
             var unit = CrossedQuad(.42f, 1);
             foreach (var shaft in new[] { new Vector4(-1.4f, 1.1f, .75f, 6.5f), new Vector4(1.5f, 1.2f, .55f, 7), new Vector4(.9f, -1.5f, .6f, 6) })
@@ -129,7 +129,7 @@ namespace Underfoot.Editor
             {
                 float a = Range(random, 0, Mathf.PI * 2), r = Mathf.Sqrt(Range(random, .02f, 1)) * 5.1f;
                 Vector3 p = new Vector3(Mathf.Cos(a) * r, .0016f + (i % 4) * .0005f, Mathf.Sin(a) * r);
-                if (OnWalkway(p) || InsideOakFootprint(p, 0)) continue;
+                if (NearHollow(p, 1.1f) || OnWalkway(p) || InsideOakFootprint(p, 0)) continue;
                 float s = Range(random, .5f, 1.3f);
                 MeshShape("Soft ground patch", blob, ground, p, new Vector3(s * Range(random, .8f, 1.3f), 1, s), patches[i % 4])
                     .localRotation = Quaternion.Euler(0, Range(random, 0, 360), 0);
@@ -145,7 +145,7 @@ namespace Underfoot.Editor
             {
                 float a = Range(random, 0, Mathf.PI * 2), r = Mathf.Sqrt(Range(random, .03f, 1)) * 5.1f;
                 Vector3 p = new Vector3(Mathf.Cos(a) * r, .002f, Mathf.Sin(a) * r);
-                if (InsideOakFootprint(p, 0)) continue;
+                if (NearHollow(p, .15f) || InsideOakFootprint(p, 0)) continue;
                 if (OnWalkway(p) && i % 3 != 0) continue; // a few leaves may drift onto the paths
                 if (OnWalkway(p)) p.y = .0035f;
                 var fallen = MeshShape("Autumn fallen leaf", leafMesh, ground, p, Vector3.one * Range(random, .045f, .09f), leafHues[i % 4]);
@@ -156,7 +156,7 @@ namespace Underfoot.Editor
                 // The first 230 gather beside the miniature routes; the rest scatter across the clearing.
                 float a = Range(random, 0, Mathf.PI * 2), r = Mathf.Sqrt(Range(random, .05f, 1)) * 5f;
                 Vector3 p = i < 230 ? new Vector3(Range(random, -.75f, .75f), 0, Range(random, -.7f, 1.2f)) : new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
-                if (!ClearOfPaths(p) || (i >= 230 && OnWalkway(p))) continue;
+                if (NearHollow(p, .055f) || !ClearOfPaths(p) || (i >= 230 && OnWalkway(p))) continue;
                 float h = Range(random, .018f, .04f), turn = Range(random, 0, 360);
                 Tube("Fine green stem", ground, p, p + Vector3.up * h, .0012f, "Canopy");
                 Vector3 top = p + Vector3.up * h;
@@ -254,7 +254,7 @@ namespace Underfoot.Editor
         static void ForestDepth(Transform parent)
         {
             var depth = Group("Forest depth - outer silhouettes (combined, no shadows)", parent);
-            Shape("Fogged forest floor", PrimitiveType.Cylinder, depth, new Vector3(0, -.045f, 0), new Vector3(40, .025f, 40), "ForestFloor");
+            Shape("Fogged forest floor", PrimitiveType.Cylinder, depth, new Vector3(0, -.36f, 0), new Vector3(40, .025f, 40), "ForestFloor");
             var random = new System.Random(57);
             for (int ring = 0; ring < 2; ring++)
             {
@@ -264,6 +264,8 @@ namespace Underfoot.Editor
                     float a = (i + (ring == 0 ? .5f : .2f) + Range(random, -.25f, .25f)) * Mathf.PI * 2 / count;
                     float r = (ring == 0 ? 6.8f : 9.4f) + Range(random, -.5f, .7f);
                     Vector3 p = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
+                    // Preserve the view from behind the human-height wanderer at the wishing hollow.
+                    if (ring == 0 && p.z < -5 && Mathf.Abs(p.x) < 3.2f) p.z -= 2.3f;
                     float h = Range(random, 3.4f, 5.2f) + ring * .6f;
                     TaperedTrunk(depth, p, h, .24f + ring * .04f, random, ring == 0 ? "FarTrunk" : "FarCanopyDeep");
                     for (int j = 0; j < 6; j++)

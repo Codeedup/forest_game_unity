@@ -52,8 +52,13 @@ namespace Underfoot.Editor
             Tube("Teapot handle", room, table + new Vector3(-.01f, .02f, 0), table + new Vector3(-.016f, .008f, 0), .002f, "RoseCap");
             foreach (var cup in new[] { new Vector3(-.03f, 0, .022f), new Vector3(-.02f, 0, -.026f) })
             {
+                Shape("Saucer", PrimitiveType.Cylinder, room, table + cup, new Vector3(.019f, .0007f, .019f), "Gold");
                 Shape("Tea cup", PrimitiveType.Cylinder, room, table + cup + Vector3.up * .005f, new Vector3(.011f, .005f, .011f), "Cream");
                 Shape("Tea", PrimitiveType.Cylinder, room, table + cup + Vector3.up * .0101f, new Vector3(.0085f, .0003f, .0085f), "Bark");
+                Vector3 handle = table + cup + Vector3.right * .005f;
+                MeshShape("Porcelain handle", RootMesh(new[] { handle + Vector3.up * .009f,
+                    handle + new Vector3(.004f,.008f,0), handle + new Vector3(.004f,.004f,0), handle + Vector3.up * .002f },
+                    new[] { .0008f, .0008f, .0008f, .0008f }), room, Vector3.zero, Vector3.one, "Cream");
             }
 
             // Shelf of books and jars on the left wall, above the table.
@@ -96,6 +101,7 @@ namespace Underfoot.Editor
             Shape("Window cross", PrimitiveType.Cube, room, new Vector3(-.065f, .135f, .38f), new Vector3(.038f, .003f, .002f), "Wood");
             Shape("Moss window sill", PrimitiveType.Sphere, room, new Vector3(-.065f, .109f, .382f), new Vector3(.055f, .008f, .016f), "DarkMoss");
             Shape("Sill flower", PrimitiveType.Sphere, room, new Vector3(-.05f, .114f, .38f), Vector3.one * .005f, "ForgetMeNot");
+            FiresideDetails(room, table);
             CombineDecoration(room, "HomeInterior");
             foreach (var renderer in room.GetComponentsInChildren<MeshRenderer>())
             {
@@ -104,6 +110,59 @@ namespace Underfoot.Editor
             }
             foreach (Transform piece in home)
                 if (piece.name.StartsWith("Honey-coloured floorboard")) piece.gameObject.layer = ShelteredLayer;
+        }
+
+        // Hand stitching and a repeated gold petal motif bring the woodland through the front door.
+        static void FiresideDetails(Transform room, Vector3 table)
+        {
+            var leaf = FoldedLeaf();
+            for (int i = 0; i < 40; i++)
+            {
+                float a = i * Mathf.PI / 20;
+                Vector3 stitch = new Vector3(Mathf.Sin(a)*.092f, .00164f, .17f + Mathf.Cos(a)*.077f);
+                Shape("Wool stitch", PrimitiveType.Cube, room, stitch, new Vector3(.007f,.00032f,.0014f),
+                    i % 5 == 0 ? "Cream" : "Gold").localRotation = Quaternion.Euler(0, a * Mathf.Rad2Deg, 0);
+                if (i % 2 != 0) continue;
+                var turn = Quaternion.Euler(0, a * Mathf.Rad2Deg, 0);
+                MeshShape("Embroidered leaf", leaf, room, new Vector3(0,.0021f,.17f) + turn * Vector3.forward * .033f,
+                    new Vector3(.026f,.001f,.032f), i % 4 == 0 ? "LeafGold" : "Scarf").localRotation = turn;
+            }
+            var mantel = new Vector3(.051f, .07f, .37f);
+            Shape("Mantel shelf", PrimitiveType.Cube, room, mantel, new Vector3(.113f,.009f,.032f), "BarkLight");
+            Shape("Inlaid shelf edge", PrimitiveType.Cube, room, mantel + Vector3.back * .016f,
+                new Vector3(.108f,.0016f,.001f), "Gold");
+            foreach (int side in new[] {-1,1})
+            {
+                var foot = mantel + new Vector3(side*.037f,.004f,0);
+                float h = .013f + side * .002f;
+                Shape("Beeswax candle", PrimitiveType.Cylinder, room, foot + Vector3.up * h, new Vector3(.01f,h,.01f), "Cream");
+                Shape("Wax glow", PrimitiveType.Sphere, room, foot + Vector3.up * (2*h+.005f),
+                    new Vector3(.005f,.012f,.005f), "Ember").localRotation = Quaternion.Euler(0,0,side*12);
+                for (int i = 0; i < 4; i++)
+                {
+                    var flame = new Vector3(.05f+side*(.004f+i*.005f),.012f,.363f);
+                    MeshShape("Hearth flame", cone, room, flame, new Vector3(.011f,.027f-i*.003f,.009f),
+                        i%2 == 0 ? "Ember" : "Amber").localRotation = Quaternion.Euler(0,0,-side*13);
+                }
+            }
+            var garland = new Vector3[23];
+            var radii = new float[garland.Length];
+            for (int i = 0; i < garland.Length; i++)
+            {
+                float t = i/(garland.Length-1f);
+                garland[i] = new Vector3(Mathf.Lerp(-.119f,.119f,t), .144f + .045f*Mathf.Sin(t*Mathf.PI), .366f);
+                radii[i] = .001f;
+                if (i % 2 == 0) continue;
+                MeshShape("Festive leaf", leaf, room, garland[i], new Vector3(.027f,.017f,.015f),
+                    i % 4 == 1 ? "Coat" : "Hat").localRotation = Quaternion.Euler(86,0,i*7);
+                Shape("Gilt bell", PrimitiveType.Sphere, room, garland[i], Vector3.one*.0038f, "Amber");
+            }
+            MeshShape("Hearth garland", RootMesh(garland,radii), room, Vector3.zero, Vector3.one, "BarkCrease");
+            var plate = table + new Vector3(.02f,0,-.023f);
+            Shape("Plate", PrimitiveType.Cylinder, room, plate, new Vector3(.022f,.0006f,.022f), "Cream");
+            for (int i = 0; i < 3; i++)
+                Shape("Honey biscuit", PrimitiveType.Cylinder, room, plate + new Vector3(.002f*i, .002f+.003f*i, 0),
+                    new Vector3(.013f,.00145f,.013f), i == 1 ? "LeafAmber" : "Gold");
         }
 
         static Vector3 VaultPoint(float angle, float z, float inset = 1)

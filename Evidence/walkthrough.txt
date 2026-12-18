@@ -1,0 +1,164 @@
+EDITOR LIMITATION: Unity 6000.6 Search index exception during batch startup (not gameplay).
+PASS: Human start is grounded at 1.70 m
+PASS: Built-in rendering is preserved
+PASS: No Unity Cloud link
+PASS: Dusk sky and the single storybook image effect are supported
+PASS: Oak entrance, channel and upstream spring are present
+PASS: The home starts with a low fire
+PASS: Only the three scripted runestones have rigidbodies
+PASS: Gold runes, root veins and caps keep emission after the saved scene is reloaded
+PASS: Human-scale or distant interaction with Pip is ignored
+PASS: Distant spell cannot move a stone
+PASS: The opening view has a clear line to the wishing seed and shows the hollow hint
+PASS: Walking straight ahead from spawn enters the hollow
+PASS: Height keys adjust scale without turning the camera
+PASS: Keyboard orbit respects invert and sensitivity
+PASS: Pause suppresses movement, spells and audio
+PASS: Reset keeps reading, guidance, effects and mixer preferences
+PASS: Human jump accepts one press and prevents an aerial second jump
+PASS: Jumping through the rim starts automatic shrinking
+PASS: A paused change of scale holds its position
+PASS: Manual slider takes over during the descent and the player lands below ground
+PASS: Leaving the hollow rearms entry
+PASS: Reset cancels a transformation
+PASS: Already-tiny entry is safe and the miniature jump works
+PASS: The miniature walker lands on the hollow floor
+PASS: The rising wall of the hollow limits growth
+Clearing, 1280x720, 90 forced editor renders + pixel readback, wall clock median 43.68 ms, p95 80.39 ms
+PASS: Continuous slider changes the body, collider, label and walking speed to 8 cm
+PASS: One descending cue after shrinking (down=1, up=0, label=8.0 cm)
+PASS: Tiny camera clipping and grounded feet are preserved
+PASS: Both bounded detail layers, bark and leaf lace appear
+PASS: One ascending cue follows accepted growth in open space
+PASS: Muted scaling: cue count=1, feedback=0.00000, music=0.00000, forest=0.00000, muted=True
+PASS: Repeated size thresholds reuse all details
+PASS: Fine detail hysteresis remains stable
+PASS: Slider route reaches Pip without triggering the hollow
+PASS: Miniature walker reaches Pip, who points to the oak door
+PASS: Pip's line plays one short cached synthesised babble with captions (1.80 s)
+PASS: Walker resized to 15 cm for the trail
+PASS: Glowing trail waypoint 1
+PASS: Glowing trail waypoint 2
+PASS: Glowing trail waypoint 3
+PASS: Glowing trail waypoint 4
+PASS: Glowing trail waypoint 5
+PASS: Glowing trail waypoint 6
+PASS: Walker stands in the small door passage
+PASS: The small door physically limits growth (0.75 m) and suppresses the grow cue
+PASS: Walker climbs the ramp onto the near river bank (y=0.142)
+PASS: The trunk muffles the forest and the blocked river trickles
+PASS: All stones are lodged before casting
+PASS: Assisted focus on Star
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: Assisted focus on Moon
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: Assisted focus on Leaf
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: One awakening for order 1-2-0
+PASS: Travelling wave reaches the middle of the channel
+PASS: A restored river cannot retrigger
+PASS: Song and water return with the warm invitation home
+Restored river, 1280x720, 90 forced editor renders + pixel readback, wall clock median 29.90 ms, p95 38.41 ms
+PASS: Bank guards keep the walker out of the channel (local z=-0.201)
+PASS: Walker stands on the root bridge above the water (y=0.142)
+PASS: The fallen root bridge carries the walker to the far bank
+PASS: The tiny walker returns on foot to Pip's welcome
+PASS: Growth under the home roof remains safe and the slider follows accepted height
+PASS: Original music, forest and river loops advance in Play Mode
+PASS: Home still shelters the forest ambience
+PASS: Mute silences music, ambience, river, interaction cues and Pip's babble
+PASS: Unmute restores the soundscape including the river
+PASS: Reset restores player, discoveries and dialogue
+PASS: Reset hides detail layers without destroying them
+PASS: Full-size entry to the root home is still stopped by physical geometry
+PASS: A full-size wanderer cannot squeeze through the small oak door (local z=-2.44)
+PASS: Start a spell for the interruption check
+PASS: Mid-spell reset returns the stone, extinguishes the thread and clears sparks
+PASS: All stones are lodged before casting
+PASS: Assisted focus on Leaf
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: Assisted focus on Star
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: Assisted focus on Moon
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: One awakening for order 0-1-2
+PASS: Reset during awakening restores light, water, motes and music
+PASS: All stones are lodged before casting
+PASS: Assisted focus on Leaf
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: Assisted focus on Moon
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: Assisted focus on Star
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: One awakening for order 0-2-1
+PASS: Reset during awakening restores light, water, motes and music
+PASS: All stones are lodged before casting
+PASS: Assisted focus on Star
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: Assisted focus on Leaf
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: Assisted focus on Moon
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: One awakening for order 1-0-2
+PASS: Reset during awakening restores light, water, motes and music
+PASS: All stones are lodged before casting
+PASS: Assisted focus on Moon
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: Assisted focus on Leaf
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: Assisted focus on Star
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: One awakening for order 2-0-1
+PASS: Reset during awakening restores light, water, motes and music
+PASS: Walk-in and silent route reach the river without Pip or the slider
+PASS: Bank and bridge protect growth beside the stones
+PASS: All stones are lodged before casting
+PASS: Assisted focus on Moon
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: Assisted focus on Star
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: Assisted focus on Leaf
+PASS: One press starts a single lift
+PASS: An in-flight stone does not count toward restoration
+PASS: Stone settles in its own socket before the river responds
+PASS: One awakening for order 2-1-0
+PASS: Muted reduced-effects victory retains its caption without bursts or sound
+PASS: Second complete journey ends at the hearth with bounded detail reuse
+PASS: Preferences outlive the story
+PASS: No gameplay errors during the walkthrough
+Environment: Unity 6000.6.4f1; Intel(R) Arc(TM) Graphics; Windows 11  (10.0.26300)
+Audio checks verify clips, playback state and output data; no human listening review. Pip's voice is synthesised babble, not speech. Windows only; Mac unverified.

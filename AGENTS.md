@@ -32,7 +32,7 @@ The project is a whimsical fairy-tale woodland viewed at different character sca
 
 ## Sub-agent policy
 
-Use **exactly one sub-agent** for the final visual-style review when the project can be run or otherwise inspected. Do not use multiple sub-agents, and do not delegate implementation to the reviewer. The main agent owns code, assets, and corrections. Give the reviewer the prompt below and the smallest set of evidence needed to inspect the finished result.
+For the Hollow Oak Awakening, Dylan has requested a coordinated team of specialist sub-agents reporting to one lead. Assign separate file ownership and reserve the shared scene, rebuilds, final integration and delivery for the lead. Use one independent visual-style reviewer, with the following prompt and fresh evidence where available. The reviewer does not edit the implementation.
 
 ### Visual-style reviewer prompt
 

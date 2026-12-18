@@ -1,3 +1,5 @@
+> **Historical handoff.** The current Hollow Oak Awakening journey, controls and setup are in [DEMO_GUIDE.md](DEMO_GUIDE.md). Earlier quest and verification notes below describe previous branches.
+
 # Underfoot resume handoff
 
 Updated: 3 November 2026.
