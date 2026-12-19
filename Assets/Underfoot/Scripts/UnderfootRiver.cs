@@ -14,7 +14,7 @@ namespace Underfoot
             public string title;
             public Rigidbody body;
             public Transform focus;
-            public Renderer rune;
+            public Renderer rune, corona;
             public Vector3 bed, socket;
             [System.NonSerialized] public State state;
 
@@ -33,6 +33,8 @@ namespace Underfoot
         public ParticleSystem[] ripples;
         public ParticleSystem sparks, swarm;
         public Light[] lamps;
+        public Renderer crown;
+        public Light wisp;
         public UnderfootHomeGlow home;
         public LineRenderer thread;
         public Transform hand;
@@ -51,12 +53,15 @@ namespace Underfoot
             }
         }
         public bool Restored => Freed == stones.Length;
-        public bool Awakening => Restored && dawn < 5;
+        public bool Awakening => Restored && response < 5;
         public const float Reach = 1.52f;
         public const float Duration = 1.65f;
+        static float SpellLight(int count) => 1.25f + .45f * count;
+        static float RuneLight(int count) => .52f + .15f * count;
         MaterialPropertyBlock paint;
         static readonly Color gold = new Color(1.43f, .85f, .28f);
-        float time, dawn;
+        float time, response;
+        int landed = -1;
         int previousFocus = -2;
         bool reduced;
         float[] delays;
@@ -154,6 +159,8 @@ namespace Underfoot
             if (time < Duration) return;
 
             s.state = State.Resting;
+            landed = Moving;
+            response = 0;
             Moving = -1;
             thread.enabled = false;
             demo.player.CastPose = 0;
@@ -167,7 +174,6 @@ namespace Underfoot
             if (Restored)
             {
                 Awakenings++;
-                dawn = 0;
                 demo.soundscape.Sing();
                 if (!demo.settings.ReducedEffects) swarm.Emit(65);
             }
@@ -198,19 +204,80 @@ namespace Underfoot
                 }
             }
             bool changed = reduced != demo.settings.ReducedEffects;
-            if (Awakening) { dawn += Time.deltaTime; Illuminate(); }
+            if (landed >= 0 && response < (Restored ? 5 : 1.25f))
+            {
+                response += Time.deltaTime;
+                Illuminate();
+            }
             else if (changed) Illuminate();
+            else if (Moving >= 0) CastLight();
+        }
+
+        void Rosette(Renderer halo, float light, float open)
+        {
+            halo.enabled = light > .001f;
+            if (!halo.enabled) return;
+            paint.Clear();
+            paint.SetFloat("_Radiance", light);
+            paint.SetFloat("_Unfurl", open);
+            halo.SetPropertyBlock(paint);
+        }
+
+        // One warm point light travels with the spell. It never illuminates
+        // outside the hall and comes to rest once the wave has passed.
+        void CastLight()
+        {
+            var stone = stones[Moving];
+            float lift = Mathf.SmoothStep(0, 1, time / Duration);
+            Rosette(stone.corona, reduced ? 0 : Mathf.Lerp(.22f, RuneLight(Freed), lift), lift);
+            wisp.enabled = !reduced;
+            wisp.intensity = reduced ? 0 : lift * SpellLight(Freed);
+            wisp.transform.position = stone.body.position - Vector3.up * .2f;
         }
 
         void Illuminate()
         {
             reduced = demo.settings.ReducedEffects;
-            Flow = Restored ? Mathf.SmoothStep(0, 1, dawn / 2.8f) : 0;
+            int count = Freed;
+            bool final = Restored;
+            float dawn = final ? response : 0;
+            float rise = Mathf.SmoothStep(0, 1, response / (reduced ? .65f : .26f));
+            float stage = landed < 0 ? 0 : count - 1 + rise;
+            float arrival = reduced || landed < 0 ? 0 : 1 - rise;
+            // The first answers leave the chamber brighter after their notes
+            // decay. The last chord sustains until the water reaches the bridge.
+            float swell = reduced ? 0 : rise * Mathf.SmoothStep(1, 0, (response - .28f) / (final ? 2.58f : .94f));
+            Flow = Mathf.SmoothStep(0, 1, dawn / 2.8f);
             float front = Mathf.Lerp(.68f, -1.9f, Flow);
+            for (int i = 0; i < stones.Length; i++)
+            {
+                if (i == Moving) continue;
+                bool resting = stones[i].state == State.Resting;
+                float afterglow = (reduced ? .09f : .19f) * stage;
+                float burst = (i == landed || final) ? swell * (.55f + .66f * count) : 0;
+                if (i == landed) burst += arrival * RuneLight(count - 1);
+                Rosette(stones[i].corona, resting ? afterglow + burst : 0, 1);
+            }
+            Rosette(crown, stage * (reduced ? .029f : .055f) + swell * (final ? 1.12f : .18f * count),
+                final ? Mathf.SmoothStep(.32f, 1, dawn / .82f) : .16f * stage);
+            if (Moving >= 0) CastLight();
+            else
+            {
+                float pulse = arrival * SpellLight(count - 1) + swell * (final ? 3.6f : 1.45f + count * .7f);
+                wisp.enabled = pulse > .01f;
+                wisp.intensity = pulse;
+                if (wisp.enabled)
+                {
+                    var start = stones[landed].socket - Vector3.up * .2f;
+                    var stream = new Vector3(front, .32f, .2f + .25f * Mathf.Sin(1.3f * front));
+                    wisp.transform.position = demo.cave.TransformPoint(Vector3.Lerp(start, stream, Mathf.SmoothStep(0, 1, dawn / .65f)));
+                }
+            }
             paint.Clear();
             paint.SetFloat("_Front", front);
-            paint.SetFloat("_Seep", Freed / 3f);
+            paint.SetFloat("_Seep", count / 3f);
             paint.SetFloat("_Sparkle", reduced ? 0 : 1);
+            paint.SetFloat("_Surge", final ? swell : swell * .12f * count);
             water.SetPropertyBlock(paint);
             foreach (var ps in ripples)
             {
@@ -220,14 +287,15 @@ namespace Underfoot
             for (int i = 0; i < blooms.Length; i++)
             {
                 float amount = Mathf.SmoothStep(0, 1, (dawn - delays[i]) / .75f);
-                float intensity = Mathf.Lerp(.095f, reduced ? .65f : 1, amount);
+                float intensity = Mathf.Lerp(.095f + stage * .066f, reduced ? .65f : 1, amount)
+                    + swell * (final ? .44f : .06f * count);
                 paint.Clear();
                 if (blooms[i].sharedMaterial.HasProperty("_EmissionColor")) paint.SetColor("_EmissionColor", colours[i] * intensity);
                 else paint.SetColor("_Color", colours[i] * intensity);
                 blooms[i].SetPropertyBlock(paint);
             }
-            lamps[0].intensity = .36f + Flow * 1.35f;
-            lamps[1].intensity = .78f + Freed * .14f + Flow * .32f;
+            lamps[0].intensity = .36f + stage * .15f + Flow * .90f + (final ? swell * 2.1f : 0);
+            lamps[1].intensity = .78f + stage * .29f + Flow * .32f + swell * .82f * count;
             home.Welcome = Mathf.SmoothStep(0, 1, (dawn - 2) / 2);
             if (reduced) { sparks.Clear(); swarm.Clear(); }
         }
@@ -242,8 +310,8 @@ namespace Underfoot
             }
             previousFocus = -2;
             SetFocus(-1);
-            Moving = -1; Obstructed = false;
-            dawn = time = 0;
+            landed = Moving = -1; Obstructed = false;
+            response = time = 0;
             Awakenings = 0;
             demo.player.CastPose = 0;
             thread.enabled = false;

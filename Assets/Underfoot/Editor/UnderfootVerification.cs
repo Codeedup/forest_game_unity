@@ -45,7 +45,7 @@ namespace Underfoot.Editor
             Directory.CreateDirectory(Output);
             EditorSceneManager.OpenScene(UnderfootBuilder.ScenePath);
             var demo = Object.FindAnyObjectByType<UnderfootDemo>();
-            if (!demo || !demo.settings || !demo.river || !demo.hollow || !demo.guide)
+            if (!demo || !demo.settings || !demo.river || !demo.hollow || !demo.guide || !demo.fireside)
                 throw new InvalidOperationException("Use Underfoot > Build or rebuild demo scene before running the journey.");
             foreach (var behaviour in Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include))
                 if (!behaviour) throw new InvalidOperationException("Missing script in saved scene.");
@@ -173,6 +173,7 @@ namespace Underfoot.Editor
             p.ControlsEnabled = false; p.orbit.ControlsEnabled = false;
             var pause = Pause(.6f); while (pause.MoveNext()) yield return null;
             Require(Mathf.Abs(p.Height - 1.7f) < .001f && Mathf.Abs(p.transform.position.y) < .03f, "Human start is grounded at 1.70 m");
+            Require(demo.river.hand != p.rightArm && demo.river.hand.IsChildOf(p.rightArm), "Magic follows the new casting hand");
             Require(UnityEngine.Rendering.GraphicsSettings.defaultRenderPipeline == null && QualitySettings.renderPipeline == null,
                 "Built-in rendering is preserved");
             Require(string.IsNullOrEmpty(Application.cloudProjectId), "No Unity Cloud link");
@@ -212,6 +213,7 @@ namespace Underfoot.Editor
             Require(p.orbit.GetComponent<Camera>().nearClipPlane < .003f && Mathf.Abs(p.transform.position.y) < .03f,
                 "Tiny camera clipping and grounded feet are preserved");
             int count = demo.details.CreatedCount;
+            Require(demo.details.garden.activeSelf && demo.details.bees.Length == 6, "Six bees visit the miniature garden");
             Require(count == demo.details.mossCount + demo.details.fineCount + 3 && demo.details.BarkLayer.gameObject.activeInHierarchy && demo.details.LeafLace.gameObject.activeInHierarchy,
                 "Both bounded detail layers, bark and leaf lace appear");
             pause = Pause(.8f); while (pause.MoveNext()) yield return null;
@@ -301,32 +303,35 @@ namespace Underfoot.Editor
             // No repositioning between entering the hollow oak and the seat by the fire.
             move = WalkPath(p, At(0, .84f), At(0, -.48f)); while (move.MoveNext()) yield return null;
             move = WalkHome(demo); while (move.MoveNext()) yield return null;
-            Require(demo.Discovered && demo.Finished && p.transform.position.z > 1.25f &&
-                demo.gnome.Dialogue.Contains("fire"), "The tiny walker returns on foot to Pip's welcome");
-            Vector3 inside = p.transform.position;
-            demo.ChangeSize(1);
-            Require(p.GrowthBlocked && p.Height < .23f && Vector3.Distance(inside, p.transform.position) < .02f && demo.sizeSlider.value < .6f,
-                "Growth under the home roof remains safe and the slider follows accepted height");
-            demo.ChangeSize(0); Capture(p.orbit, "06-warm-home");
+            Require(demo.Discovered && demo.Finished && p.transform.position.z > 1.25f, "The tiny walker returns on foot to the hearth");
+            var end = CheckFireside(demo,false); while (end.MoveNext()) yield return null;
             Require(sound.music.isPlaying && sound.forest.isPlaying && sound.music.timeSamples > 0 && sound.forest.timeSamples > 0 && sound.water.timeSamples > 0,
                 "Original music, forest and river loops advance in Play Mode");
             pause = Pause(1); while (pause.MoveNext()) yield return null;
             Require(sound.forest.volume < sound.forestVolume * .8f, "Home still shelters the forest ambience");
             sound.ToggleMute(); pause = Pause(1.5f); while (pause.MoveNext()) yield return null;
             int voicesMuted = sound.VoiceLineCount;
-            Require(sound.music.volume < .001f && sound.song.volume < .001f && sound.forest.volume < .001f && sound.water.volume < .001f && sound.feedback.volume == 0 &&
+            Require(sound.music.volume < .001f && sound.song.volume < .001f && sound.forest.volume < .001f && sound.water.volume < .001f && sound.feedback.volume == 0 && sound.harmony.volume == 0 &&
                 !sound.PlayVoice("Pip: Muted check.") && sound.VoiceLineCount == voicesMuted,
                 "Mute silences music, ambience, river, interaction cues and Pip's babble");
             sound.ToggleMute(); pause = Pause(1.5f); while (pause.MoveNext()) yield return null;
             Require(sound.song.volume > .1f && sound.forest.volume > .1f && sound.water.volume > .1f, "Unmute restores the soundscape including the river");
             CaptureDetailViews();
             demo.ResetDemo(); yield return null;
+            Require(Vector3.Distance(demo.gnome.transform.position, new Vector3(-.15f, 0, .12f)) < .001f &&
+                !demo.gnome.ByFire && demo.gnome.GetComponent<CapsuleCollider>().enabled, "Reset puts Pip back by the stepping stones");
+            demo.ChangeSize(0);
+            demo.fireside.Begin();
+            pause = Pause(2.8f); while (pause.MoveNext()) yield return null;
+            demo.ResetDemo(); yield return null;
+            Require(p.Controller.enabled && !p.Seated && !demo.fireside.Active && !demo.gnome.ByFire &&
+                demo.gnome.transform.position.z < .13f && demo.fireside.hud.alpha == 1, "Reset during the fireside entrance restores controls, camera and Pip");
             p.orbit.distanceInHeights = 3.4f; p.orbit.yaw = 22; p.orbit.pitch = 2;
             Capture(p.orbit, "07-human-scale-oak");
             p.orbit.ResetView(); p.orbit.distanceInHeights = framing;
             Require(Mathf.Abs(p.Height - 1.7f) < .001f && !demo.Discovered && !demo.CaveEntered && demo.gnome.Dialogue == "",
                 "Reset restores player, discoveries and dialogue");
-            Require(!demo.details.BarkLayer.gameObject.activeInHierarchy && !demo.details.LeafLace.gameObject.activeInHierarchy,
+            Require(!demo.details.garden.activeSelf && !demo.details.BarkLayer.gameObject.activeInHierarchy && !demo.details.LeafLace.gameObject.activeInHierarchy,
                 "Reset hides detail layers without destroying them");
             // Isolated geometry tests for human size only.
             p.RecoverAt(new Vector3(0,.004f,-.50f));

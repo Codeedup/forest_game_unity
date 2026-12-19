@@ -16,7 +16,37 @@ namespace Underfoot
         public Transform LeafLace { get; private set; }
         public int CreatedCount { get; private set; }
 
-        void Update() { Refresh(); }
+        [System.Serializable]
+        public struct Bee
+        {
+            public Transform body, leftWing, rightWing;
+        }
+        public GameObject garden;
+        public Bee[] bees;
+        float flight;
+
+        void Update()
+        {
+            Refresh();
+            if (!garden || !garden.activeSelf || player.orbit.settings.Paused) return;
+            bool still = player.orbit.settings.ReducedMotion || player.orbit.settings.ReducedEffects;
+            flight += Time.deltaTime;
+            for (int i = 0; i < bees.Length; i++)
+            {
+                // Rise off the petals as the traveller shrinks, then dip back to feed.
+                float t = flight * 2.1f + i * 1.7f;
+                float lift = still ? 0 : Mathf.SmoothStep(0, 1, flight * 1.6f) * (.54f + .46f * Mathf.Sin(t));
+                Bee bee = bees[i];
+                bee.body.localPosition = new Vector3(.037f * Mathf.Sin(.74f*t) * lift,
+                    .024f + .046f * lift, .018f * Mathf.Sin(1.6f*t) * lift);
+                bee.body.localRotation = Quaternion.Euler(-8 + 22 * lift, 33 * Mathf.Sin(t*.74f) * lift,
+                    12 * Mathf.Cos(t) * lift);
+                float opening = still ? 31 : 24 + 30 * Mathf.Sin(43 * flight + i);
+                bee.leftWing.localRotation = Quaternion.Euler(0, 0, -opening);
+                bee.rightWing.localRotation = Quaternion.Euler(0, 0, opening);
+            }
+        }
+
         public void Refresh()
         {
             if (player.Height <= mossThreshold && !MossLayer)
@@ -39,6 +69,12 @@ namespace Underfoot
             SetVisibility(FineLayer, fineThreshold);
             if (LeafVeins) LeafVeins.gameObject.SetActive(MossLayer.gameObject.activeSelf);
             if (LeafLace) LeafLace.gameObject.SetActive(FineLayer.gameObject.activeSelf);
+            // These hand-placed flowers and bees are baked once into the scene.
+            if (garden && garden.activeSelf != (FineLayer && FineLayer.gameObject.activeSelf))
+            {
+                garden.SetActive(!garden.activeSelf);
+                flight = 0;
+            }
         }
 
         Transform CreateLayer(string label, GameObject prefab, int count, int seed, GameObject alternate = null)

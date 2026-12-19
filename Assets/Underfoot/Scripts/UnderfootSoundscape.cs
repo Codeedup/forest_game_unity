@@ -7,6 +7,8 @@ namespace Underfoot
     {
         public AudioSource music, forest, feedback, water, song;
         public AudioClip shrinkCue, growCue, lift, chime;
+        public AudioSource harmony;
+        public AudioClip firstLight, secondLight, awakening;
         public UnderfootDemo demo;
         public Text soundLabel;
         [Range(0, 1)] public float musicVolume = .42f;
@@ -22,7 +24,7 @@ namespace Underfoot
 
         void Start()
         {
-            music.volume = forest.volume = water.volume = 0;
+            music.volume = forest.volume = water.volume = harmony.volume = 0;
             feedback.volume = Muted ? 0 : .22f * demo.settings.Effects;
             double start = AudioSettings.dspTime + .1;
             music.PlayScheduled(start);
@@ -41,6 +43,7 @@ namespace Underfoot
             shelterMusic = Mathf.MoveTowards(shelterMusic, demo.InCave ? .16f : .78f, Time.deltaTime * .55f);
             music.volume = musicVolume * fade * (1 - mix) * shelterMusic * preferences.Music;
             song.volume = musicVolume * fade * Mathf.Sqrt(mix) * preferences.Music;
+            harmony.volume = fade * preferences.Music;
             // The tiny home shelters the listener from the canopy without muting the scene.
             Vector3 local = demo.home.InverseTransformPoint(demo.player.transform.position);
             bool indoors = Mathf.Abs(local.x) < .14f && local.z > .04f && local.z < .4f;
@@ -91,7 +94,13 @@ namespace Underfoot
 
         public void Settle(int count)
         {
-            if (!Muted) feedback.PlayOneShot(chime, .62f + count * .09f);
+            if (Muted) return;
+            // The same wooden impact belongs to Effects. Music adds a new voice on
+            // each successful landing, even when the player changes the order.
+            feedback.PlayOneShot(chime, .62f + count * .09f);
+            if (count == 1) harmony.PlayOneShot(firstLight, .32f);
+            else if (count == 2) harmony.PlayOneShot(secondLight, .38f);
+            else harmony.PlayOneShot(awakening, .46f);
         }
 
         public void Sing()
@@ -105,6 +114,7 @@ namespace Underfoot
             pendingSize = false; cueReadyAt = changedAt = 0;
             ShrinkCueCount = GrowCueCount = VoiceLineCount = 0;
             feedback.Stop();
+            harmony.Stop();
             song.Stop(); song.volume = mix = 0; shelterMusic = .78f;
             // Preserve the listener's mute preference across reset.
         }
@@ -115,7 +125,8 @@ namespace Underfoot
             if (Muted)
             {
                 feedback.Stop();
-                music.volume = forest.volume = water.volume = song.volume = fade = 0;
+                harmony.Stop();
+                music.volume = forest.volume = water.volume = song.volume = harmony.volume = fade = 0;
             }
             feedback.volume = Muted ? 0 : .22f * demo.settings.Effects;
             if (soundLabel) soundLabel.text = Muted ? "Sound off  [M]" : "Sound on  [M]";

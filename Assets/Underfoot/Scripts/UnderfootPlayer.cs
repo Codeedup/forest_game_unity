@@ -18,7 +18,9 @@ namespace Underfoot
         public float WalkingSpeed => .222f * Mathf.Pow(Height / minHeight, .69f);
         public CharacterController Controller => GetComponent<CharacterController>();
         readonly Collider[] overlaps = new Collider[64];
-        float fallSpeed, gait, groundGrace;
+        float fallSpeed, gait, groundGrace, jumpGravity, landing;
+        public bool Airborne => jumpGravity > 0;
+        public bool Seated { get; set; }
         Vector3 startPosition;
         Quaternion startRotation;
 
@@ -31,7 +33,7 @@ namespace Underfoot
 
         void Update()
         {
-            if (Time.deltaTime <= 0) return;
+            if (Time.deltaTime <= 0 || Seated) return;
             bool usingUI = Input.GetMouseButton(0) && EventSystem.current && EventSystem.current.IsPointerOverGameObject();
             Vector2 input = Vector2.zero;
             if (ControlsEnabled && !usingUI)
@@ -48,10 +50,15 @@ namespace Underfoot
 
         public bool Jump()
         {
-            if (groundGrace <= 0 || fallSpeed > 0 || Time.timeScale == 0) return false;
-            // v^2 = 2gh. Keep the tiny hop visible and even the tallest jump below the bank guards.
-            float rise = Mathf.Lerp(.045f, .32f, Mathf.InverseLerp(minHeight, maxHeight, Height));
-            fallSpeed = Mathf.Sqrt(2 * 9.81f * rise);
+            if (Seated || groundGrace <= 0 || Airborne || Time.timeScale == 0) return false;
+            // Preserve the safe apex but spread the arc over a longer beat. Latch the
+            // acceleration at take-off so shrinking over the rim cannot bend the arc.
+            float scale = Mathf.InverseLerp(minHeight, maxHeight, Height);
+            float rise = Mathf.Lerp(.045f, .32f, scale);
+            float duration = Mathf.Lerp(.39f, .72f, scale);
+            jumpGravity = 8 * rise / (duration * duration);
+            fallSpeed = 4 * rise / duration;
+            landing = 0;
             groundGrace = 0;
             return true;
         }
@@ -59,24 +66,29 @@ namespace Underfoot
         // The same movement path is used by keyboard input and the focused Play Mode check.
         public void Walk(Vector2 input, float dt)
         {
+            if (Seated) return;
             input = Vector2.ClampMagnitude(input, 1);
             Vector3 forward = Vector3.ProjectOnPlane(orbit.transform.forward, Vector3.up).normalized;
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             Vector3 direction = forward * input.y + right * input.x;
             Vector3 before = transform.position;
-            // A tiny jump lasts only 190 ms. Bound the integration step and handle overhead contacts.
+            // Bound the integration step and handle overhead contacts.
             int steps = Mathf.Clamp(Mathf.CeilToInt(dt * 60), 1, 20);
             float step = dt / steps;
             var cc = Controller;
             for (int i = 0; i < steps; i++)
             {
-                float vertical = fallSpeed - 9.81f * step * .5f;
-                fallSpeed = Mathf.Max(fallSpeed - 9.81f * step, -12);
+                float gravity = Airborne ? jumpGravity : 9.81f;
+                float vertical = fallSpeed - gravity * step * .5f;
+                fallSpeed = Mathf.Max(fallSpeed - gravity * step, -12);
+                landing = Mathf.Max(0, landing - step);
                 var hit = cc.Move((direction * WalkingSpeed + Vector3.up * vertical) * step);
                 if ((hit & CollisionFlags.Above) != 0) fallSpeed = Mathf.Min(fallSpeed, 0);
                 groundGrace -= step;
                 if ((hit & CollisionFlags.Below) != 0 && fallSpeed <= 0)
                 {
+                    if (Airborne) landing = .18f;
+                    jumpGravity = 0;
                     fallSpeed = -.12f;
                     groundGrace = .09f;
                 }
@@ -90,7 +102,10 @@ namespace Underfoot
             }
             else if (CastPose > 0 && !orbit.settings.ReducedMotion)
                 body.rotation = Quaternion.Slerp(body.rotation, Quaternion.LookRotation(forward), CastPose * 9 * dt);
-            float swing = moving ? Mathf.Sin(gait) * 22 : 0;
+            // Soften the knees without changing the capsule or jolting the camera.
+            float dip = orbit.settings.ReducedMotion ? 0 : Mathf.Sin(landing * Mathf.PI / .18f);
+            body.localScale = new Vector3(1 + .018f * dip, 1 - .055f * dip, 1 + .018f * dip) * Height;
+            float swing = Airborne ? 24 : moving ? Mathf.Sin(gait) * 22 : 0;
             leftFoot.localRotation = Quaternion.Euler(swing, 0, 0);
             rightFoot.localRotation = Quaternion.Euler(-swing, 0, 0);
             leftArm.localRotation = Quaternion.Euler(-swing * .6f, 0, -8);
@@ -146,7 +161,7 @@ namespace Underfoot
             Controller.enabled = false;
             transform.position = position;
             Controller.enabled = true;
-            groundGrace = fallSpeed = 0;
+            groundGrace = fallSpeed = jumpGravity = landing = 0;
         }
 
         public void ResetPlayer()
@@ -155,7 +170,8 @@ namespace Underfoot
             transform.position = startPosition;
             body.rotation = startRotation;
             Controller.enabled = true;
-            CastPose = groundGrace = fallSpeed = gait = 0;
+            CastPose = groundGrace = fallSpeed = gait = jumpGravity = landing = 0;
+            Seated = false;
             GrowthBlocked = false;
             ApplyHeight(maxHeight);
             orbit.ResetView();

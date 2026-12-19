@@ -328,37 +328,49 @@ namespace Underfoot.Editor
         {
             var leaf = FoldedLeaf();
             var random = new System.Random(272);
-            var path = new List<Vector3> { new Vector3(.015f,0,-.927f) };
-            path.AddRange(OakTrailForVerification());
-            path.Add(OakPoint(new Vector3(0,0,-1.62f)));
+            var path = TrailCurve();
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
-            // Smooth strips through the actual trail markers, tapering at the join with Pip's path.
-            for (int i = 0; i < path.Count - 1; i++)
+            // The darkest clover patches are .0031 m high. The ribbon needs to clear
+            // every patch, but still tuck under the .004 m stone floor in the arch.
+            const float surface = .0037f;
+            float walked = 0, sprig = .16f;
+            for (int j = 0; j < path.Count; j++)
             {
-                Vector3 a = path[Mathf.Max(0,i-1)], b = path[i], c = path[i+1], d = path[Mathf.Min(path.Count-1,i+2)];
-                for (int k = 0; k < 16; k++)
+                Vector3 p = path[j];
+                Vector3 tangent = (path[Mathf.Min(j+1, path.Count-1)] - path[Mathf.Max(0,j-1)]).normalized;
+                Vector3 side = Vector3.Cross(Vector3.up,tangent);
+                int i = j / TrailSteps, k = j % TrailSteps;
+                float width = Mathf.Lerp(.06f,.116f,j / (float)TrailSteps) + Range(random,-.008f,.008f);
+                int n = vertices.Count;
+                vertices.Add(p - side * width + Vector3.up * surface);
+                vertices.Add(p + side * (width + .01f * Mathf.Sin(j * .38f)) + Vector3.up * surface);
+                if (j > 0)
                 {
-                    float t = k / 16f;
-                    Vector3 p = .5f * (2*b + t * ((c-a) + t * ((2*a-5*b+4*c-d) + t * (3*b-a-3*c+d))));
-                    Vector3 tangent = (c-a) + 2*t * (2*a-5*b+4*c-d) + 3*t*t * (3*b-a-3*c+d);
-                    Vector3 side = Vector3.Cross(Vector3.up,tangent.normalized);
-                    float width = (i == 0 ? Mathf.Lerp(.041f,.11f,t) : .108f) + Range(random,-.011f,.012f);
-                    int n = vertices.Count;
-                    vertices.Add(p - side * width + Vector3.up * .0028f);
-                    vertices.Add(p + side * (width + .02f * Mathf.Sin(i * 18f + k * .38f)) + Vector3.up * .0028f);
-                    if (n > 0) triangles.AddRange(new[] { n-2,n,n+1,n-2,n+1,n-1 });
-                    if (k % 3 != 0 || i == 0) continue;
-                    int sign = (i+k)%2 == 0 ? 1 : -1;
-                    for (int j = 0; j < 3; j++)
-                    {
-                        Vector3 chip = p + side * (sign * Range(random,.092f,.143f)) + tangent.normalized * Range(random,-.024f,.024f);
-                        Shape("Path gravel",PrimitiveType.Sphere,group,chip,new Vector3(.033f,.013f,.026f)*Range(random,.4f,1.2f),
-                            j == 0 ? "PathWorn" : "Stone");
-                    }
-                    if (i > 0 && i < path.Count-2 && k % 2 == 0)
-                        Frond(group,leaf,p + side * (sign * .165f),Range(random,0,360),Range(random,.042f,.106f),k == 0 ? "Moss" : "FernShadow");
+                    triangles.AddRange(new[] { n-2,n,n+1,n-2,n+1,n-1 });
+                    walked += Vector3.Distance(p, path[j-1]);
                 }
+                // A gold leaf motif, like the hood embroidery, points into the oak.
+                if (walked >= sprig && j < path.Count-4)
+                {
+                    var centre = p + Vector3.up * (surface + .0005f) - tangent * (walked - sprig);
+                    var turn = Quaternion.LookRotation(tangent);
+                    for (int stem = -1; stem <= 1; stem++)
+                        MeshShape("Gold leaf trail", leaf, group, centre + side * (.004f * stem),
+                            new Vector3(.021f,.007f,stem == 0 ? .036f : .025f), stem == 0 ? "Amber" : "Gold")
+                            .localRotation = turn * Quaternion.Euler(0, stem * 42, 0);
+                    sprig += .172f;
+                }
+                if (k % 3 != 0 || i == 0 || j == path.Count-1) continue;
+                int sign = (i+k)%2 == 0 ? 1 : -1;
+                for (int g = 0; g < 3; g++)
+                {
+                    Vector3 chip = p + side * (sign * Range(random,.104f,.143f)) + tangent * Range(random,-.024f,.024f);
+                    Shape("Path gravel",PrimitiveType.Sphere,group,chip,new Vector3(.033f,.013f,.026f)*Range(random,.4f,1.2f),
+                        g == 0 ? "PathWorn" : "Stone");
+                }
+                if (j < path.Count - 1 - TrailSteps && k % 2 == 0)
+                    Frond(group,leaf,p + side * (sign * .165f),Range(random,0,360),Range(random,.042f,.106f),k == 0 ? "Moss" : "FernShadow");
             }
             var road = new Mesh();
             road.SetVertices(vertices);

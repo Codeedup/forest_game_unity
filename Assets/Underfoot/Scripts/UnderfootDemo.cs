@@ -13,6 +13,7 @@ namespace Underfoot
         public UnderfootRiver river;
         public UnderfootHollow hollow;
         public UnderfootGuide guide;
+        public UnderfootFireside fireside;
         public Slider sizeSlider;
         public Text heightLabel, promptLabel, messageLabel, questLabel;
         public Transform home, cave;
@@ -31,8 +32,27 @@ namespace Underfoot
         float blockedUntil;
         bool welcomed;
 
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        // Windows keeps the last window size even when the build defaults to fullscreen.
+        // Do this once, on the monitor Unity selected, so Alt+Enter remains available.
+        System.Collections.IEnumerator Fullscreen()
+        {
+            var display = Screen.mainWindowDisplayInfo;
+            int width = display.width > 0 ? display.width : Screen.currentResolution.width;
+            int height = display.height > 0 ? display.height : Screen.currentResolution.height;
+            Debug.Log($"Underfoot startup: {Screen.fullScreenMode} {Screen.width}x{Screen.height}, display {width}x{height}");
+            Screen.SetResolution(width, height, FullScreenMode.FullScreenWindow);
+            yield return null;
+            yield return null;
+            Debug.Log($"Underfoot ready: {Screen.fullScreenMode} {Screen.width}x{Screen.height}");
+        }
+#endif
+
         void Start()
         {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            StartCoroutine(Fullscreen());
+#endif
             sizeSlider.onValueChanged.AddListener(ChangeSize);
             sizeSlider.SetValueWithoutNotify(1);
             RefreshUI();
@@ -41,6 +61,7 @@ namespace Underfoot
         void Update()
         {
             if (settings.Paused) return;
+            if (fireside.Active) return;
             if (player.ControlsEnabled)
             {
                 if (Input.GetKeyDown(KeyCode.R)) { ResetDemo(); return; }
@@ -51,10 +72,12 @@ namespace Underfoot
             if (indoors)
             {
                 Discovered = true;
-                if (river.Restored && !Finished)
+                if (river.Restored && !Finished && local.z >= .18f && local.x > -.065f &&
+                    player.Controller.isGrounded && !player.Airborne)
                 {
-                    Finished = true;
-                    gnome.Welcome();
+                    Finished = welcomed = true;
+                    fireside.Begin();
+                    return;
                 }
             }
             if (river.Restored && !welcomed && gnome.CanInteract)
@@ -68,6 +91,7 @@ namespace Underfoot
 
         public void ChangeSize(float value)
         {
+            if (fireside.Active) return;
             hollow.CancelShrink();
             ApplyHeightFraction(value);
         }
@@ -105,6 +129,8 @@ namespace Underfoot
             else if (river.Restored)
             {
                 prompt = Finished ? "Explore the woodland, or press R to play again." :
+                    Discovered && home.InverseTransformPoint(player.transform.position).z > .04f &&
+                    Vector3.Distance(player.transform.position, home.position) < .43f ? "Walk across the rug to sit by the fire." :
                     InCave ? "Return through the arch. Follow the gold moth home." :
                     small ? "Follow the gold moth to Pip's lantern." : "Press 1 to fit through the little doors.";
                 if (Finished && Time.time > blockedUntil) caption = "A cup by the fire. A song in the roots.";
@@ -132,6 +158,7 @@ namespace Underfoot
         public void ResetDemo()
         {
             if (settings.Paused) settings.SetPaused(false);
+            fireside.ResetScene();
             settings.SetHeightFocus(false);
             player.ResetPlayer();
             hollow.ResetHollow();

@@ -9,10 +9,24 @@ namespace Underfoot
         public Renderer[] glass;
         public float Welcome { get; set; }
         MaterialPropertyBlock block;
+        Transform[] flames;
+        Vector3[] sizes;
+
+        void Awake()
+        {
+            flames = System.Array.FindAll(GetComponentsInChildren<Transform>(), t => t.name == "Hearth flame");
+            sizes = System.Array.ConvertAll(flames, t => t.localScale);
+        }
 
         void Update()
         {
             if (block == null) block = new MaterialPropertyBlock();
+            for (int i = 0; i < flames.Length; i++)
+            {
+                var scale = sizes[i];
+                scale.y *= 1 + .16f * Mathf.Sin(Time.time * (4 + i * .38f) + i * 8);
+                flames[i].localScale = scale;
+            }
             for (int i = 0; i < lights.Length; i++)
                 lights[i].intensity = (i == 0 ? 1.4f : 1.1f) * Flicker(i) * Mathf.Lerp(.43f, 1.26f, Welcome);
             Color amber = new Color(1, .68f, .27f);

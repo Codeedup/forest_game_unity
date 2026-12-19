@@ -124,15 +124,24 @@ namespace Underfoot.Editor
             var random = new System.Random(71);
             var blob = SaveMesh("GroundBlob", Blob(22, .28f, 3));
             var petal = SaveMesh("PetalDisc", Blob(8, 0, 0));
+            var trail = TrailCurve();
             string[] patches = { "Clover", "MossLight", "EarthPatch", "DarkMoss" };
             for (int i = 0; i < 34; i++)
             {
                 float a = Range(random, 0, Mathf.PI * 2), r = Mathf.Sqrt(Range(random, .02f, 1)) * 5.1f;
                 Vector3 p = new Vector3(Mathf.Cos(a) * r, .0016f + (i % 4) * .0005f, Mathf.Sin(a) * r);
                 if (NearHollow(p, 1.1f) || OnWalkway(p) || InsideOakFootprint(p, 0)) continue;
-                float s = Range(random, .5f, 1.3f);
-                MeshShape("Soft ground patch", blob, ground, p, new Vector3(s * Range(random, .8f, 1.3f), 1, s), patches[i % 4])
-                    .localRotation = Quaternion.Euler(0, Range(random, 0, 360), 0);
+                float s = Range(random, .5f, 1.3f), width = s * Range(random, .8f, 1.3f);
+                float yaw = Range(random, 0, 360);
+                // Keep the full patch outside the curved ribbon even at grazing angles.
+                // Blob's radius can reach .5 * (1 + .28), and the trail is up to .134 m wide per side.
+                float margin = .14f + .64f * Mathf.Max(s, width);
+                bool overlaps = false;
+                for (int j = 1; j < trail.Count; j++)
+                    if (DistanceToPath(p, trail[j-1], trail[j]) < margin) { overlaps = true; break; }
+                if (overlaps) continue;
+                MeshShape("Soft ground patch", blob, ground, p, new Vector3(width, 1, s), patches[i % 4])
+                    .localRotation = Quaternion.Euler(0, yaw, 0);
             }
             // A worn, slightly darker edge beneath the stepping-stone path.
             for (int i = 0; i < 12; i++)

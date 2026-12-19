@@ -27,6 +27,9 @@ namespace Underfoot.Editor
 
             // Round rug in two warm rings.
             var disc = SaveMesh("RoundDisc", Blob(24, 0, 0));
+            foreach (int side in new[] {-1,1})
+                MeshShape("Seat shadow", disc, room, new Vector3(.032f + side * .057f,.0013f,.287f),
+                    new Vector3(.072f, 1, .064f), "BarkCrease");
             MeshShape("Round rug border", disc, room, new Vector3(0, .0014f, .17f), new Vector3(.2f, 1, .17f), "Hat");
             MeshShape("Round rug", disc, room, new Vector3(0, .0017f, .17f), new Vector3(.17f, 1, .14f), "Rug");
             MeshShape("Round rug centre", disc, room, new Vector3(0, .002f, .17f), new Vector3(.08f, 1, .065f), "Gold");
@@ -35,13 +38,13 @@ namespace Underfoot.Editor
             for (int i = 0; i < 9; i++)
             {
                 float a = Mathf.PI * i / 8f;
-                Shape("Hearth stone", PrimitiveType.Sphere, room, new Vector3(.05f + Mathf.Cos(a) * .042f, .006f + Mathf.Sin(a) * .05f, .372f),
+                Shape("Hearth stone", PrimitiveType.Sphere, room, new Vector3(.03f + Mathf.Cos(a) * .042f, .006f + Mathf.Sin(a) * .05f, .372f),
                     new Vector3(.022f, .018f, .02f), i % 2 == 0 ? "Stone" : "BarkCrease");
             }
-            Shape("Hearth shadow", PrimitiveType.Sphere, room, new Vector3(.05f, .018f, .385f), new Vector3(.07f, .07f, .01f), "FaceShadow");
-            Shape("Hearth embers", PrimitiveType.Sphere, room, new Vector3(.05f, .006f, .372f), new Vector3(.05f, .012f, .03f), "Ember");
-            Tube("Hearth log", room, new Vector3(.028f, .011f, .366f), new Vector3(.07f, .015f, .374f), .0055f, "Bark");
-            Tube("Hearth log", room, new Vector3(.032f, .016f, .378f), new Vector3(.072f, .011f, .364f), .005f, "BarkLight");
+            Shape("Hearth shadow", PrimitiveType.Sphere, room, new Vector3(.03f, .018f, .385f), new Vector3(.07f, .07f, .01f), "FaceShadow");
+            Shape("Hearth embers", PrimitiveType.Sphere, room, new Vector3(.03f, .006f, .372f), new Vector3(.05f, .012f, .03f), "Ember");
+            Tube("Hearth log", room, new Vector3(.008f, .011f, .366f), new Vector3(.05f, .015f, .374f), .0055f, "Bark");
+            Tube("Hearth log", room, new Vector3(.012f, .016f, .378f), new Vector3(.052f, .011f, .364f), .005f, "BarkLight");
 
             // Teapot and two cups on the little table: Pip promised tea.
             float top = .0735f; Vector3 table = new Vector3(-.085f, top, .28f);
@@ -127,7 +130,7 @@ namespace Underfoot.Editor
                 MeshShape("Embroidered leaf", leaf, room, new Vector3(0,.0021f,.17f) + turn * Vector3.forward * .033f,
                     new Vector3(.026f,.001f,.032f), i % 4 == 0 ? "LeafGold" : "Scarf").localRotation = turn;
             }
-            var mantel = new Vector3(.051f, .07f, .37f);
+            var mantel = new Vector3(.03f, .07f, .37f);
             Shape("Mantel shelf", PrimitiveType.Cube, room, mantel, new Vector3(.113f,.009f,.032f), "BarkLight");
             Shape("Inlaid shelf edge", PrimitiveType.Cube, room, mantel + Vector3.back * .016f,
                 new Vector3(.108f,.0016f,.001f), "Gold");
@@ -140,8 +143,8 @@ namespace Underfoot.Editor
                     new Vector3(.005f,.012f,.005f), "Ember").localRotation = Quaternion.Euler(0,0,side*12);
                 for (int i = 0; i < 4; i++)
                 {
-                    var flame = new Vector3(.05f+side*(.004f+i*.005f),.012f,.363f);
-                    MeshShape("Hearth flame", cone, room, flame, new Vector3(.011f,.027f-i*.003f,.009f),
+                    var flame = new Vector3(.03f+side*(.004f+i*.005f),.012f,.363f);
+                    MeshShape("Hearth flame", cone, room.parent, flame, new Vector3(.011f,.031f-i*.004f,.009f),
                         i%2 == 0 ? "Ember" : "Amber").localRotation = Quaternion.Euler(0,0,-side*13);
                 }
             }

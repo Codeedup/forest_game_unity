@@ -87,6 +87,10 @@ def mix(nframes, cues, target):
             count = min(size-start,len(clip))
             rise = 1 + .055*min(i,2) if marker != "shrink" else 1
             result[start:start+count] += clip[:count] * (gain*rise)
+    for frame, (stem, gain) in zip(cues["land"], (("FirstLight", .32), ("SecondLight", .38), ("Awakening", .46)), strict=True):
+        start = frame * SAMPLES
+        clip = wav(stem)[:size-start]
+        result[start:start+len(clip)] += clip * gain
     result *= (smooth(t/.25)*smooth((t[-1]-t)/.86))[:,None]
     # One gain for the entire film preserves the quiet river and climactic dynamics.
     rms = float(np.sqrt(np.mean(result**2)))

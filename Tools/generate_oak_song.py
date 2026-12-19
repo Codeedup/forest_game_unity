@@ -120,7 +120,57 @@ def chime():
     finish_cue("Underfoot_Chime.wav", mix, .55)
 
 
+def bowed(pitch, length, detune):
+    # Soft attack on a small string section, with separate bows on the two sides.
+    t = np.arange(round(length * RATE)) / RATE
+    vibrato = .0023 * np.sin(TAU * t * (4.7 + detune * .16)) * np.minimum(t / .4, 1)
+    phase = TAU * hz(pitch) * np.cumsum(1 + detune * .002 + vibrato) / RATE
+    tone = sum(np.sin(phase * n + n * .7) / n ** 1.38 for n in range(1, 11))
+    return tone * (1 - np.exp(-12 * t)) * np.sin(np.pi * t / length) ** .68
+
+
+def landings():
+    # The three responses follow the *order* of landings, whatever the rune.
+    # Root and fifth, suspended dominant, then the first three bars of the Oak
+    # score. The third cue and the looping tune share a downbeat and metre.
+    beat = 60 / 84
+    bar = 2 * beat
+    for step, (name, notes, harmony) in enumerate((
+        ("FirstLight", (55, 62, 67, 74), [(43, 50, 62)]),
+        ("SecondLight", (62, 69, 74, 76, 81, 78), [(38, 50, 57, 60, 66)]),
+        ("Awakening", (67, 71, 74, 79, 83, 86), [
+            (31, 43, 50, 55, 59, 62, 67), (36, 48, 55, 60, 64, 67), (40, 47, 55, 59, 64)])
+    )):
+        duration = [1.75, 2.14, 5.0][step]
+        mix = np.zeros((round(duration * RATE), 2))
+        for i, pitch in enumerate(notes):
+            strike(mix, .023 + i * beat / (6 if step == 2 else 3), pitch, .19 - .009 * i,
+                   -.64 + 1.28 * i / (len(notes) - 1))
+        for j, chord in enumerate(harmony):
+            at = j * bar
+            level = (1, .53, .28)[j]
+            for k, pitch in enumerate(chord):
+                onset = at + k * .013
+                # Keep every instrument inside the cue. place() wraps in loops.
+                length = min(bar + .24, duration - onset - .03)
+                place(mix, choir(pitch, length - .35), onset, .105 * level, .45 * (-1) ** k)
+                if step:
+                    for side in (-1, 1):
+                        place(mix, bowed(pitch, length, side), onset, .067 * level, side * .71)
+            if step == 2:
+                # A round low drum and a brush of shimmering treble beneath the choir.
+                t = np.arange(round(.92 * RATE)) / RATE
+                skin = np.sin(TAU * (hz(chord[0]) * t + 1.48 * (1 - np.exp(-30 * t))))
+                place(mix, skin * (1 - np.exp(-180 * t)) * np.exp(-4.4 * t), at, .39 * level)
+                shimmer = filtered_noise(len(t), 4200, 13000, .67)
+                place(mix, shimmer * (1 - np.exp(-30 * t)) * np.exp(-3 * t), at, .036 * level)
+                for k, p in enumerate(reversed(chord[-4:])):
+                    strike(mix, at + beat + k * beat / 6, p + 12, .12 * level, .52 - k * .35)
+        finish_cue(f"Underfoot_{name}.wav", mix, (.50, .61, .77)[step])
+
+
 if __name__ == "__main__":
     oak()
     lift()
     chime()
+    landings()

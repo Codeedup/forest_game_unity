@@ -82,10 +82,17 @@ namespace Underfoot.Editor
                 home.Find("Cosy interior - vault, hearth and tea (decoration)/Ember detail").GetComponent<Renderer>(),
                 home.Find("Doorway glow").GetComponent<Renderer>() };
             var leaf = Group("Fallen ochre leaf - permanent landmark", world);
-            leaf.position = new Vector3(.63f, .014f, .03f);
+            leaf.position = new Vector3(.63f, .004f, .03f);
             leaf.rotation = Quaternion.Euler(0, -26, 0);
             MeshShape("Curled leaf blade", leafMesh, leaf, Vector3.zero, Vector3.one, "Leaf");
-            Tube("Central leaf rib", leaf, new Vector3(0, .017f, -.57f), new Vector3(0, .035f, .6f), .011f, "LeafVein");
+            var rib = new Vector3[13];
+            var thickness = new float[rib.Length];
+            for (int i = 0; i < rib.Length; i++)
+            {
+                rib[i] = LeafRing(i, 0) + Vector3.up * .001f;
+                thickness[i] = .001f + .008f * Mathf.Sin(i / 12f * Mathf.PI);
+            }
+            MeshShape("Central leaf rib", SaveMesh("FallenLeafRib", RootMesh(rib, thickness)), leaf, Vector3.zero, Vector3.one, "LeafVein");
             for (int i = 0; i < 7; i++)
             {
                 float z = -.45f + i * .22f;
@@ -124,10 +131,10 @@ namespace Underfoot.Editor
             var gnomeObject = Group("Pip - friendly gnome", world);
             gnomeObject.position = new Vector3(-.15f, 0, .12f);
             var gnomeBody = Character(gnomeObject, true, out _, out var gnomeArms, out var hand);
-            gnomeBody.localScale = Vector3.one * .165f;
+            gnomeBody.localScale = Vector3.one * .11f;
             gnomeBody.localRotation = Quaternion.Euler(0, 180, 0);
             var gnomeCollider = gnomeObject.gameObject.AddComponent<CapsuleCollider>();
-            gnomeCollider.height = .16f; gnomeCollider.radius = .035f; gnomeCollider.center = Vector3.up * .08f;
+            gnomeCollider.height = .13f; gnomeCollider.radius = .0275f; gnomeCollider.center = Vector3.up * .065f;
             var gnome = gnomeObject.gameObject.AddComponent<UnderfootGnome>();
             gnome.player = player; gnome.model = gnomeBody; gnome.pointingArm = gnomeArms[1];
             SeedPrefab(); // Preserve the course prototype's original seed asset.
@@ -135,6 +142,7 @@ namespace Underfoot.Editor
             var systems = new GameObject("Underfoot demo");
             var details = systems.AddComponent<UnderfootDetails>();
             details.player = player; details.leaf = leaf;
+            MiniatureGarden(details, world);
             details.mossPrefab = MossPrefab(); details.tinyMushroomPrefab = TinyPrefab(); details.leafVeinsPrefab = VeinPrefab();
             details.bellcapPrefab = BellcapPrefab(); details.barkPrefab = BarkPrefab(); details.fineLeafPrefab = FineLeafPrefab();
             var demo = systems.AddComponent<UnderfootDemo>();
@@ -209,7 +217,13 @@ namespace Underfoot.Editor
             Shape("Window cross", PrimitiveType.Cube, home, new Vector3(.15f, .13f, -.041f), new Vector3(.054f, .004f, .004f), "Wood");
             Shape("Little table", PrimitiveType.Cylinder, home, new Vector3(-.085f, .064f, .28f), new Vector3(.085f, .009f, .085f), "Wood");
             Shape("Table leg", PrimitiveType.Cylinder, home, new Vector3(-.085f, .031f, .28f), new Vector3(.016f, .031f, .016f), "Bark");
-            Shape("Round cushion", PrimitiveType.Sphere, home, new Vector3(.075f, .018f, .29f), new Vector3(.09f, .035f, .09f), "Plum");
+            foreach (int side in new[] {-1, 1})
+            {
+                var centre = new Vector3(.032f + side * .057f, .008f, .287f);
+                var colour = side < 0 ? "Plum" : "Coat";
+                Shape("Velvet pouffe", PrimitiveType.Sphere, home, centre, new Vector3(.074f, .018f, .069f), colour);
+                Shape("Piped seam", PrimitiveType.Sphere, home, centre, new Vector3(.0746f, .004f, .0696f), "Gold");
+            }
             Tube("Lantern hook", home, new Vector3(-.19f, .15f, -.09f), new Vector3(-.19f, .22f, -.09f), .006f, "Bark");
             Shape("Lantern glow", PrimitiveType.Cylinder, home, new Vector3(-.19f, .16f, -.09f), new Vector3(.035f, .024f, .035f), "WaitingAmber");
             MeshShape("Lantern cap", cap, home, new Vector3(-.19f, .185f, -.09f), new Vector3(.05f, .04f, .05f), "Bark");
@@ -217,7 +231,7 @@ namespace Underfoot.Editor
             Shape("Doorway glow", PrimitiveType.Quad, home, new Vector3(-.19f, .16f, -.1f), new Vector3(.3f, .3f, 1), "GlowHearth")
                 .GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             PointLight("Lantern - warm welcome", home, new Vector3(-.16f, .14f, -.06f), 1.4f, .5f);
-            PointLight("Interior hearth glow", home, new Vector3(.05f, .06f, .32f), 1.1f, .48f);
+            PointLight("Interior hearth glow", home, new Vector3(.03f, .06f, .32f), 1.1f, .48f);
             HomeInterior(home);
             return home;
         }
@@ -301,89 +315,7 @@ namespace Underfoot.Editor
         static Transform Character(Transform parent, bool gnome, out Transform[] feet, out Transform[] arms, out Transform hand)
         {
             if (TryCharacterModel(parent, gnome, out var model, out feet, out arms, out hand)) return model;
-            var body = Group(gnome ? "Friendly gnome model" : "Hooded wanderer model", parent);
-            MeshShape("Bell-shaped coat", cloak, body, new Vector3(0, .13f, 0), new Vector3(.84f, .57f, .70f), gnome ? "Coat" : "Plum");
-            if (!gnome) MeshShape("Cloak shoulder layer", cloak, body, new Vector3(0, .49f, 0), new Vector3(.79f, .24f, .73f), "PlumLight");
-            Shape("Head", PrimitiveType.Sphere, body, new Vector3(0, .77f, .025f), new Vector3(.28f, .29f, .27f), gnome ? "Skin" : "PlumLight");
-            if (gnome)
-            {
-                var hat = MeshShape("Crooked pointed hat", cone, body, new Vector3(0, .85f, 0), new Vector3(.43f, .4f, .43f), "Hat");
-                hat.localRotation = Quaternion.Euler(0, 0, -9);
-                Shape("Hat brim", PrimitiveType.Sphere, body, new Vector3(0, .86f, 0), new Vector3(.49f, .055f, .4f), "Hat");
-                var beard = MeshShape("Tapering cream beard", cone, body, new Vector3(0, .76f, .12f), new Vector3(.26f, .31f, .20f), "Cream");
-                beard.localRotation = Quaternion.Euler(180, 0, 0);
-                Shape("Bulbous nose", PrimitiveType.Sphere, body, new Vector3(0, .772f, .186f), new Vector3(.125f, .112f, .11f), "Skin");
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    Shape("Kind dark eye", PrimitiveType.Sphere, body, new Vector3(side * .062f, .81f, .146f), Vector3.one * .03f, "EyeGloss");
-                    Shape("Eye highlight", PrimitiveType.Sphere, body, new Vector3(side * .056f, .817f, .159f), Vector3.one * .01f, "Glint");
-                    Shape("Rosy cheek", PrimitiveType.Sphere, body, new Vector3(side * .078f, .768f, .128f), new Vector3(.05f, .032f, .022f), "Rosy");
-                }
-                // The hat tip curls over with a little bobble.
-                Tube("Curling hat tip", body, new Vector3(.05f, 1.19f, 0), new Vector3(.1f, 1.24f, -.01f), .022f, "Hat");
-                Tube("Curling hat tip", body, new Vector3(.1f, 1.24f, -.01f), new Vector3(.145f, 1.215f, -.02f), .016f, "Hat");
-                Shape("Hat tip bobble", PrimitiveType.Sphere, body, new Vector3(.152f, 1.205f, -.02f), Vector3.one * .038f, "Cream");
-                Shape("Leather belt", PrimitiveType.Cylinder, body, new Vector3(0, .43f, 0), new Vector3(.36f, .016f, .3f), "Boot");
-                Shape("Brass buckle", PrimitiveType.Cube, body, new Vector3(0, .43f, .148f), new Vector3(.055f, .045f, .012f), "Gold");
-                Shape("Buckle hole", PrimitiveType.Cube, body, new Vector3(0, .43f, .154f), new Vector3(.03f, .022f, .004f), "Boot");
-            }
-            else
-            {
-                Shape("Deep hood", PrimitiveType.Sphere, body, new Vector3(0, .805f, -.006f), new Vector3(.38f, .38f, .34f), "Plum");
-                MeshShape("Drooping hood fold", hoodFold, body, Vector3.zero, Vector3.one, "Plum");
-                Shape("Shadow within hood", PrimitiveType.Sphere, body, new Vector3(0, .79f, .151f), new Vector3(.234f, .248f, .04f), "FaceShadow");
-                Shape("Small visible face", PrimitiveType.Sphere, body, new Vector3(0, .778f, .174f), new Vector3(.138f, .13f, .032f), "FaceSkin");
-                Shape("Cloak clasp", PrimitiveType.Sphere, body, new Vector3(0, .64f, .17f), Vector3.one * .047f, "Gold");
-                Shape("Satchel", PrimitiveType.Sphere, body, new Vector3(.19f, .34f, -.04f), new Vector3(.18f, .22f, .12f), "Boot");
-                // A hint of a face: two warm glints in the hood shadow.
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    Shape("Shy eye", PrimitiveType.Sphere, body, new Vector3(side * .03f, .787f, .186f), new Vector3(.024f, .028f, .012f), "EyeGloss");
-                    Shape("Eye glint", PrimitiveType.Sphere, body, new Vector3(side * .026f, .794f, .193f), Vector3.one * .012f, "Glint");
-                }
-                Shape("Warm knitted scarf", PrimitiveType.Sphere, body, new Vector3(0, .662f, .012f), new Vector3(.3f, .075f, .29f), "Scarf");
-                Tube("Scarf tail", body, new Vector3(.06f, .65f, .13f), new Vector3(.085f, .5f, .165f), .03f, "Scarf");
-                Shape("Scarf tail fringe", PrimitiveType.Sphere, body, new Vector3(.086f, .49f, .166f), new Vector3(.065f, .02f, .03f), "Gold");
-                // Follow the taper of the coat so the embroidery sits clear of the hood fold.
-                Tube("Sprig stem", body, new Vector3(-.06f, .242f, -.19f), new Vector3(.06f, .388f, -.143f), .005f, "Gold");
-                for (int i = 0; i < 3; i++)
-                {
-                    float d = -.045f + i * .035f;
-                    Shape("Embroidered leaf", PrimitiveType.Sphere, body, new Vector3(d + .019f, .315f + d, -.169f + d * .35f),
-                        new Vector3(.052f, .022f, .015f), "Gold").localRotation = Quaternion.Euler(0, 0, -12);
-                }
-                // Running stitches around the cloak hem.
-                for (int i = 0; i < 18; i++)
-                {
-                    float a = i * Mathf.PI * 2 / 18;
-                    var stitch = Shape("Hem stitch", PrimitiveType.Sphere, body, new Vector3(Mathf.Cos(a) * .262f, .165f, Mathf.Sin(a) * .219f),
-                        new Vector3(.035f, .009f, .01f), "Cream");
-                    stitch.localRotation = Quaternion.Euler(0, -a * Mathf.Rad2Deg + 90, 0);
-                }
-            }
-            feet = new Transform[2]; arms = new Transform[2]; hand = null;
-            for (int i = 0; i < 2; i++)
-            {
-                float side = i == 0 ? -1 : 1;
-                feet[i] = Group("Walking foot pivot", body); feet[i].localPosition = new Vector3(side * .105f, .17f, 0);
-                Shape("Soft boot", PrimitiveType.Capsule, feet[i], new Vector3(0, -.095f, .025f), new Vector3(.13f, .075f, .19f), "Boot");
-                arms[i] = Group("Arm gesture pivot", body); arms[i].localPosition = new Vector3(side * .185f, .60f, 0);
-                Shape("Gathered shoulder", PrimitiveType.Sphere, body, new Vector3(side * .16f, .56f, 0),
-                    new Vector3(.155f, .15f, .14f), gnome ? "Coat" : "PlumLight");
-                Shape("Sleeve", PrimitiveType.Capsule, arms[i], new Vector3(side * .038f, -.115f, 0), new Vector3(.1f, .12f, .10f), gnome ? "Coat" : "Plum");
-                var palm = Shape("Hand", PrimitiveType.Sphere, arms[i], new Vector3(side * .05f, -.24f, .015f), Vector3.one * .085f, "Skin");
-                if (i == 1) hand = palm;
-                if (!gnome && i == 0)
-                {
-                    // A small hand lantern: emissive glass and the storybook bloom, no real-time light.
-                    var lantern = Group("Hand lantern", arms[i]); lantern.localPosition = new Vector3(side * .05f, -.27f, .03f); lantern.localScale = Vector3.one * 1.3f;
-                    Tube("Lantern bail", lantern, new Vector3(0, .035f, 0), new Vector3(0, -.005f, 0), .005f, "Bark");
-                    MeshShape("Lantern roof", cone, lantern, new Vector3(0, -.03f, 0), new Vector3(.075f, .035f, .075f), "Bark");
-                    Shape("Lantern glow glass", PrimitiveType.Cylinder, lantern, new Vector3(0, -.066f, 0), new Vector3(.05f, .036f, .05f), "LanternGlass");
-                    Shape("Lantern base", PrimitiveType.Cylinder, lantern, new Vector3(0, -.104f, 0), new Vector3(.064f, .006f, .064f), "Bark");
-                }
-            }
-            return body;
+            return StorybookCharacter(parent, gnome, out feet, out arms, out hand);
         }
 
         static void Mushroom(Transform parent, Vector3 position, float height, string colour)
@@ -447,14 +379,22 @@ namespace Underfoot.Editor
             return SavePrefab(root, "LeafVeins");
         }
 
+        // The edges meet the rib at both tips. Keep the blade, veins and dew on
+        // this same cupped profile so a tiny walker sees a taper from the side.
+        static Vector3 LeafRing(int i, float transverse)
+        {
+            float z = -.58f + i / 12f * 1.18f;
+            float spread = i == 0 || i == 12 ? 0 : Mathf.Sin(i / 12f * Mathf.PI);
+            float x = spread * (.38f + i % 2 * .055f) * transverse;
+            float y = spread * (.015f + (.036f + .07f * Mathf.Abs(z)) * Mathf.Abs(transverse));
+            return new Vector3(x, y, z);
+        }
+
         static Vector3 LeafPoint(float z, float transverse)
         {
             float ring = Mathf.Clamp01((z + .58f) / 1.18f) * 12;
-            int a = Mathf.Min(11, Mathf.FloorToInt(ring)), b = a + 1;
-            float w0 = Mathf.Sin(a / 12f * Mathf.PI) * (.38f + a % 2 * .055f);
-            float w1 = Mathf.Sin(b / 12f * Mathf.PI) * (.38f + b % 2 * .055f);
-            return new Vector3(Mathf.Lerp(w0, w1, ring - a) * transverse,
-                Mathf.Lerp(.019f, .055f + Mathf.Abs(z) * .07f, Mathf.Abs(transverse)), z);
+            int a = Mathf.Min(11, Mathf.FloorToInt(ring));
+            return Vector3.Lerp(LeafRing(a, transverse), LeafRing(a+1, transverse), ring-a);
         }
 
         static GameObject FineLeafPrefab()
@@ -727,15 +667,14 @@ namespace Underfoot.Editor
             var v = new List<Vector3>(); var t = new List<int>();
             for (int i = 0; i <= 12; i++)
             {
-                float z = -.58f + i / 12f * 1.18f;
-                float w = Mathf.Sin(i / 12f * Mathf.PI) * (.38f + (i % 2) * .055f);
-                v.Add(new Vector3(-w, .055f + Mathf.Abs(z) * .07f, z)); v.Add(new Vector3(0, .019f, z)); v.Add(new Vector3(w, .055f + Mathf.Abs(z) * .07f, z));
+                for (int side = -1; side <= 1; side++) v.Add(LeafRing(i, side));
                 if (i == 0) continue;
                 int n = i * 3;
                 foreach (int s in new[] { 0, 1 })
                 {
                     int a = n - 3 + s, b = n + s, c = n + s + 1, d = n - 2 + s;
-                    t.AddRange(new[] { a, b, c, a, c, d });
+                    if (i < 12) t.AddRange(new[] { a, b, c });
+                    if (i > 1) t.AddRange(new[] { a, c, d });
                 }
             }
             int frontCount = v.Count;

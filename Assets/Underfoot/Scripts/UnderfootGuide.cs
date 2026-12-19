@@ -56,6 +56,9 @@ namespace Underfoot
                 if (distance >= best) continue;
                 best = distance; segment = i; amount = t;
             }
+            // Pip stands before the first segment. Aim for the fork until the walker
+            // reaches it, so the moth never shortcuts across the fallen leaf.
+            if (!returning && segment == 0 && amount == 0 && best > .1f * .1f) return trail[0];
             if (returning && segment == 0 && (amount < .1f || p.x < .32f)) return new Vector3(0,0,.38f);
             int target = returning ? segment - (amount < .12f ? 1 : 0) : segment + (amount > .88f ? 2 : 1);
             return trail[Mathf.Clamp(target, 0, trail.Length - 1)];

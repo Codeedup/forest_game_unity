@@ -2,7 +2,11 @@
 
 This is the current guide for the Unity experience. The river carries the oak’s song, and three runestones have fallen into its path.
 
-## Run the journey
+## Play on Windows
+
+Extract the [Windows x64 ZIP](Evidence/Underfoot-Windows-x64.zip) and launch `Underfoot.exe` from the extracted folder. Keep the data folder, libraries and executable together. The game requests the selected monitor’s native borderless fullscreen mode each time it starts. Alt+Enter toggles windowed mode for the session. Alt+F4 closes the player.
+
+## Run in Unity
 
 1. Open the repository root in a licensed **Unity 6000.6.4f1** editor. Keep the built-in renderer and legacy input.
 2. Open **`Assets/Underfoot/Scenes/UnderfootDemo.unity`** and press **Play**. Click the Game tab if it does not have keyboard focus.
@@ -23,15 +27,16 @@ The demo is the first enabled build scene. **Underfoot → Build or rebuild demo
 | Choose a setting | Up/Down or Tab/Shift+Tab, Left/Right to change, Enter to select | Click a row or its arrows |
 | Mute everything | M | Sound button |
 | Restart the journey | R | Restart journey in Settings |
+| Choose an ending action | Tab or arrow keys, then Enter | Keep exploring / Play again |
 
 Settings include 100%, 115% and 130% text, high contrast, camera sensitivity, vertical inversion, reduced camera motion, reduced effects, extra guidance, and separate music, ambience and effects levels. Preferences survive reset and are stored locally. Dialogue is captioned. The verification command runs with separate temporary settings.
 
 ## A route through the oak
 
-- **The wishing hollow.** Walk forward into the ring below the golden seed or jump across its lip. Walk up any side of the bowl. The slider takes over if adjusted mid-shrink. To skip the hollow, choose Tiny and walk around the rim.
+- **The wishing hollow.** Walk forward into the ring below the golden seed or jump across its lip. Watch for bees lifting off the little flowers as you shrink. Walk up any side of the bowl. The slider takes over if adjusted mid-shrink. To skip the hollow, choose Tiny and walk around the rim.
 - **The invitation.** Pip stands to the left of the stepping stones. Talk to him twice or follow the glowing mushrooms past the sign, around the right-hand root and up to the star above the arch. If you lose the trail, stand still for about nine seconds or turn on Extra guidance. A golden moth and a written direction point the way.
 - **The three notes.** Enter the arch while small. Stop on the near bank just before the bridge. Turn right toward the falls. Brackets and the name in the prompt identify the selected stone. Press E, watch it settle, then face another. Leaf, Star and Moon can move in any order. If a stone waits for room, step back or press 1. Manual camera movement cancels the spell framing.
-- **The return.** Watch water and light run through the hall. The root bridge leads to the far mushrooms. To finish, leave through the same arch and follow the moth around the outside of the root to Pip’s lit home. Enter at 8 cm. You can stay, explore, or replay with R.
+- **The return.** Watch water and light run through the hall. The root bridge leads to the far mushrooms. To finish, leave through the same arch and follow the moth around the outside of the root to Pip’s lit home. Enter at 8 cm and cross the rug toward the fire. Pip joins you on the other cushion. After a few quiet seconds the closing line appears. Keep exploring leaves Pip by the fire. Play again or R brings you both back to the clearing.
 
 ## Rebuild and test
 
@@ -50,8 +55,16 @@ $run.ExitCode
 
 For a fast check without opening Unity, run `dotnet run --project Tools/RiverChecks/checks.csproj` with the .NET 10 SDK. The harness links the game’s river script, reads the authored positions and substitutes small test doubles for engine services. It cannot test actual collisions, rendering, playback or input devices.
 
+To build the Windows player from the saved scene with the editor closed, use the same `$unity` and `$project` variables.
+
+```powershell
+$arguments = '-batchmode -quit -projectPath "{0}" -buildWindows64Player "{0}\Build\Windows\Underfoot.exe" -logFile "{0}\Logs\windows.log"' -f $project
+$run = Start-Process -FilePath $unity -WindowStyle Hidden -ArgumentList $arguments -PassThru -Wait
+$run.ExitCode
+```
+
 ## Record a new walkthrough
 
 For a fresh capture, use an empty `Logs/Underfoot/Film` folder. In the PowerShell command above, change `Underfoot.Editor.UnderfootVerification.RebuildAndCheck` to `Underfoot.Editor.UnderfootVerification.StartCheck` and add `-underfootFilm` inside the argument string. This records the saved scene at 20 frames per second with cuts during longer walks. It runs a shorter journey than the full test suite.
 
-After Unity exits successfully, run `python -B Tools/render_walkthrough.py` with NumPy, FFmpeg and ffprobe installed. The script mixes the original tracks offline using event times from the capture, checks both streams and decodes the resulting `Logs/FilmMix/Underfoot.mp4` for errors.
+After Unity exits successfully, run `python -B Tools/render_walkthrough.py` with Python 3.10 or newer, NumPy, FFmpeg and ffprobe installed. The film pass also records the in-game stereo mixer during the three lifts into `landings.f32` with its sample rate in `sample-rate.txt`. The script mixes the original tracks offline using event times from the capture, checks both streams and decodes the resulting `Logs/FilmMix/Underfoot.mp4` for errors.

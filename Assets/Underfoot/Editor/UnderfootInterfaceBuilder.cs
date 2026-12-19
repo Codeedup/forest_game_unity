@@ -67,8 +67,59 @@ namespace Underfoot.Editor
             layout.controls = ui.controls = Inscription(footer,
                 "WASD  Walk    ·    Arrows or right-drag  Look    ·    Space  Jump    ·    E  Interact    ·    R  Reset",
                 16, 36, 818, 22, 15, PaperText, TextAnchor.MiddleCenter);
+            FiresideUI(demo, canvas.transform);
             Journal(ui, cards);
             ui.cards = cards.ToArray();
+        }
+
+        static void FiresideUI(UnderfootDemo demo, Transform canvas)
+        {
+            var scene = demo.fireside = demo.gameObject.AddComponent<UnderfootFireside>();
+            scene.demo = demo;
+            // The journal sits above both layers and is available during the close-up.
+            RectTransform Layer(string name)
+            {
+                var layer = UIObject(name, canvas, Vector2.zero, Vector2.zero);
+                layer.anchorMin = Vector2.zero;
+                layer.anchorMax = Vector2.one;
+                return layer;
+            }
+            var hud = Layer("Journey controls");
+            while (canvas.GetChild(0) != hud) canvas.GetChild(0).SetParent(hud, false);
+            scene.hud = hud.gameObject.AddComponent<CanvasGroup>();
+            var veil = Layer("Firelight");
+            scene.veil = veil.gameObject.AddComponent<Image>();
+            scene.veil.color = WithAlpha("271526", 0);
+            scene.veil.raycastTarget = false;
+            var ending = Layer("A different perspective");
+            scene.ending = ending.gameObject.AddComponent<CanvasGroup>();
+            scene.ending.alpha = 0;
+            scene.ending.blocksRaycasts = scene.ending.interactable = false;
+            var panel = UIObject("The oak sings", ending, Vector2.zero, new Vector2(1000, 360));
+            panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one * .5f;
+            CardBackground(panel).color = Hex("211928");
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Inlay(panel, "Filigree", 500 + side * 190, 52, 100, 2, AcornGold);
+                for (int k = 0; k < 3; k++)
+                    Inlay(panel, "Gold leaf", 500 + side * (250 + k * 14), 52 - k * 3, 18, 7, k == 0 ? Fern : AcornGold, true)
+                        .transform.localRotation = Quaternion.Euler(0, 0, side * (k == 1 ? -33 : 33));
+            }
+            Inscription(panel, "U N D E R F O O T", 200, 28, 600, 48, 18, AcornGold, TextAnchor.MiddleCenter, true);
+            Inscription(panel, "Thank you for looking at things\nfrom a different perspective.", 0, 83, 1000, 130, 38, PaperText, TextAnchor.MiddleCenter);
+            scene.explore = JournalButton(panel, "Keep exploring", 211, 253, 275, 52, out _);
+            scene.replay = JournalButton(panel, "Play again   [R]", 514, 253, 275, 52, out _);
+            foreach (var choice in new[] {scene.explore, scene.replay})
+            {
+                var colors = choice.colors;
+                colors.fadeDuration = 0;
+                colors.disabledColor = colors.normalColor;
+                colors.selectedColor = Hex("236053");
+                choice.colors = colors;
+            }
+            scene.selection = Inlay(panel, "Current choice", 233, 279, 12, 12, AcornGold).rectTransform;
+            scene.selection.localRotation = Quaternion.Euler(0, 0, 45);
+            Inscription(panel, "Tab   Choose      ·      Enter   Select", 0, 315, 1000, 34, 15, PaperText, TextAnchor.MiddleCenter);
         }
 
         static Image CardBackground(RectTransform rect)

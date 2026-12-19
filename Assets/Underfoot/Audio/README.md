@@ -17,12 +17,15 @@ These are original procedural designs, with no imported samples or voice recordi
 
 ## The oak’s song
 
-These three assets were composed and synthesised for Underfoot. No external recordings, sample packs, licensed melodies or source downloads were used. Run `python -B Tools/generate_oak_song.py` with NumPy from the project root to regenerate the 44.1 kHz, 16-bit stereo masters.
+These six assets were composed and synthesised for Underfoot. No external recordings, sample packs, licensed melodies or source downloads were used. Run `python -B Tools/generate_oak_song.py` with NumPy from the project root to regenerate the 44.1 kHz, 16-bit stereo masters.
 
 | Asset | Role |
 | --- | --- |
 | `Underfoot_Lift.wav` | A rising glass figure for the 1.65-second lift |
 | `Underfoot_Chime.wav` | A short landing response at each cradle |
+| `Underfoot_FirstLight.wav` | Glass notes over an open fifth after the first landing |
+| `Underfoot_SecondLight.wav` | A higher answer with bowed strings and a dominant chord after the second |
+| `Underfoot_Awakening.wav` | A five-second fanfare of bass drum, strings, choir and glass harmonising with the opening bars of the tune |
 | `Underfoot_Oak.wav` | A 16-bar G major loop in 6/8, with harp, flute and vowel-like synthesis, crossfaded from the meadow theme on the final landing |
 
-`UnderfootGnomeVoice.cs` also synthesises short nonverbal sounds from Pip’s captions. Voice and spells share the effects level. The song uses the music level, and the stream shares the ambience level with the forest. Master mute applies to all three.
+`UnderfootGnomeVoice.cs` also synthesises short nonverbal sounds from Pip’s captions. Voice, lift and landing chimes share the effects level. The song and three musical answers use the music level, and the stream shares the ambience level with the forest. Master mute applies to all three.

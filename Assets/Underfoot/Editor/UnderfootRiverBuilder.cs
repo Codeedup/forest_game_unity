@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -31,6 +32,24 @@ namespace Underfoot.Editor
             palette["RootVeins"].SetColor("_EmissionColor", Hex("FFB552") * 1.6f);
             palette["MoonGold"].SetColor("_EmissionColor", Hex("FFBB57") * 1.6f);
             palette["MoonDust"] = Glow("MoonDust", "FFDB85", 3.3f, 0);
+            const string path = Root + "/Materials/OakRadiance.mat";
+            var light = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!light)
+            {
+                light = new Material(Shader.Find("Underfoot/Oak Radiance"));
+                AssetDatabase.CreateAsset(light, path);
+            }
+            palette["OakRadiance"] = light;
+        }
+
+        static Renderer Rosette(Transform parent, Vector3 centre, float diameter)
+        {
+            var halo = Shape("Crown of light", PrimitiveType.Quad, parent, centre,
+                new Vector3(diameter, diameter, 1), "OakRadiance").GetComponent<Renderer>();
+            halo.shadowCastingMode = ShadowCastingMode.Off;
+            halo.receiveShadows = false;
+            halo.enabled = false;
+            return halo;
         }
 
         static UnderfootRiver BuildRiverSong(UnderfootDemo demo, UnderfootHomeGlow home)
@@ -39,14 +58,26 @@ namespace Underfoot.Editor
             var river = demo.gameObject.AddComponent<UnderfootRiver>();
             river.demo = demo;
             river.home = home;
+            var score = demo.soundscape;
+            score.harmony = Group("Three answers from the oak", demo.transform).gameObject.AddComponent<AudioSource>();
+            score.harmony.playOnAwake = false;
+            score.firstLight = FeedbackClip("Underfoot_FirstLight.wav");
+            score.secondLight = FeedbackClip("Underfoot_SecondLight.wav");
+            score.awakening = FeedbackClip("Underfoot_Awakening.wav");
             river.water = cave.Find("Wide glowing river").GetComponent<Renderer>();
-            river.hand = demo.player.rightArm.Find("Hand");
+            river.hand = demo.player.rightArm.Find("RightHand");
             if (!river.hand) river.hand = demo.player.rightArm;
             river.lamps = cave.Find("River hall lights").GetComponentsInChildren<Light>();
             var r = new List<ParticleSystem>();
             foreach (Transform t in cave) if (t.name == "Ripple rings") r.Add(t.GetComponent<ParticleSystem>());
             river.ripples = r.ToArray();
             var song = Group("The oak's song", cave);
+            river.crown = Rosette(song, new Vector3(.98f, .56f, .36f), 2.65f);
+            river.crown.transform.localRotation = Quaternion.Euler(0, 50, 0);
+            river.wisp = PointLight("Travelling spell light", song, Vector3.zero, 0, 1.22f);
+            river.wisp.color = Hex("FFD584");
+            river.wisp.cullingMask = 1 << ShelteredLayer;
+            river.wisp.enabled = false;
             var stones = new UnderfootRiver.Stone[3];
             string[] names = { "Leaf", "Star", "Moon" };
             string[] slate = { "VioletSlate", "MoonSlate", "BlueSlate" };
@@ -72,7 +103,8 @@ namespace Underfoot.Editor
                             new Vector3(.127f * side, 0, .176f), .005f, "Glint");
                 CombineDecoration(focus, "RuneBrackets" + i);
                 focus.gameObject.SetActive(false);
-                stones[i] = new UnderfootRiver.Stone { title = names[i], body = body, focus = focus, bed = starts[i], socket = sockets[i], rune = rune };
+                stones[i] = new UnderfootRiver.Stone { title = names[i], body = body, focus = focus, bed = starts[i], socket = sockets[i],
+                    rune = rune, corona = Rosette(stone, Vector3.forward * .045f, 1.23f) };
                 // A concave cradle of curled wood holds each lifted stone just above the channel.
                 var wood = Group(names[i] + " cradle", song);
                 wood.localPosition = sockets[i];

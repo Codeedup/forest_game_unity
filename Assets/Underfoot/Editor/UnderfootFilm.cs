@@ -31,15 +31,34 @@ namespace Underfoot.Editor
             bool shrinkMarked = false;
             recording = captions = false;
             var cuts = Shots();
-            while (cuts.MoveNext())
+            // Keep a direct copy of the Play Mode mixer across all three casts for
+            // listening checks. The edited film has cuts and a separate continuous score.
+            bool listening = AudioRenderer.Start();
+            using var audio = new BinaryWriter(File.Create(Film + "/landings.f32"));
+            File.WriteAllText(Film + "/sample-rate.txt", AudioSettings.outputSampleRate.ToString());
+            try
             {
-                if (recording && ticks++ % 2 == 0)
+                while (cuts.MoveNext())
                 {
-                    Capture(cam, $"Film/{frames:D5}", captions, true);
-                    frames++;
+                    if (listening)
+                    {
+                        int count = AudioRenderer.GetSampleCountForCaptureFrame();
+                        if (count > 0)
+                        {
+                            using var buffer = new Unity.Collections.NativeArray<float>(count * 2, Unity.Collections.Allocator.Temp);
+                            if (AudioRenderer.Render(buffer) && recording && (demo.river.Moving >= 0 || demo.river.Freed > 0) && demo.InCave)
+                                for (int i = 0; i < buffer.Length; i++) audio.Write(buffer[i]);
+                        }
+                    }
+                    if (recording && ticks++ % 2 == 0)
+                    {
+                        Capture(cam, $"Film/{frames:D5}", captions, true);
+                        frames++;
+                    }
+                    yield return null;
                 }
-                yield return null;
             }
+            finally { if (listening) AudioRenderer.Stop(); }
             Cue("end");
             results.Add($"Captured {frames} frames of the saved demo.");
 
@@ -57,8 +76,14 @@ namespace Underfoot.Editor
                 }
                 wait = Pause(.9f); while (wait.MoveNext()) yield return null;
                 move = WalkPath(player,new Vector3(-.06f,0,-.81f));
-                float end = Time.time + 1.85f;
-                while (move.MoveNext()) { recording = Time.time < end; yield return null; }
+                float start = Time.time;
+                while (move.MoveNext())
+                {
+                    cam.yaw = Mathf.SmoothStep(0, 29, (Time.time - start - 1.4f) / 1.8f);
+                    cam.pitch = Mathf.SmoothStep(17, 8, (Time.time - start - 1.4f) / 1.8f);
+                    yield return null;
+                }
+                wait = Pause(.9f); while (wait.MoveNext()) yield return null;
                 recording = false;
                 move = WalkPath(player,new Vector3(-.18f,0,-.055f));
                 while (move.MoveNext()) yield return null;
@@ -68,16 +93,22 @@ namespace Underfoot.Editor
                 recording = captions = true;
                 wait = Pause(2.8f); while (wait.MoveNext()) yield return null;
                 recording = captions = false;
-                demo.ChangeSize(Mathf.Log(.15f/player.minHeight)/Mathf.Log(player.maxHeight/player.minHeight));
                 var route = UnderfootBuilder.OakTrailForVerification();
                 for (int i = 0; i < route.Length; i++)
                 {
-                    cam.yaw = i == 3 ? 19 : i == 4 ? -8 : -40;
-                    cam.pitch = 8;
-                    recording = i == 3 || i == 5;
+                    var begin = player.transform.position;
+                    float[] bearings = { 93, 96, 51, 24, -6, -40, -40 };
+                    cam.pitch = 11;
+                    recording = i > 0;
                     move = WalkPath(player,route[i]);
-                    while (move.MoveNext()) yield return null;
+                    while (move.MoveNext())
+                    {
+                        float fraction = Vector3.Distance(player.transform.position, begin) / Vector3.Distance(route[i], begin);
+                        cam.yaw = Mathf.SmoothStep(bearings[i], bearings[i+1], (fraction - .27f) / .73f);
+                        yield return null;
+                    }
                 }
+                demo.ChangeSize(Mathf.Log(.15f/player.minHeight)/Mathf.Log(player.maxHeight/player.minHeight));
                 recording = true;
                 Cue("hall");
                 move = WalkPath(player,At(0,-1.8f),At(0,-1.28f),At(0,-.45f));
@@ -119,7 +150,8 @@ namespace Underfoot.Editor
                 }
                 Require(recording && demo.Finished,"Reach the hearth on foot");
                 captions = true;
-                wait = Pause(3.2f); while (wait.MoveNext()) yield return null;
+                wait = Pause(14.6f); while (wait.MoveNext()) yield return null;
+                Require(demo.fireside.ShowingThanks, "Linger by the fire until the closing line");
                 recording = false;
             }
         }

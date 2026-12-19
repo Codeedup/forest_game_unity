@@ -6,6 +6,7 @@ Shader "Underfoot/Singing River"
         _Front ("Leading edge", Float) = .68
         _Seep ("Flow through gaps", Range(0,1)) = 0
         _Sparkle ("Light", Range(0,1)) = 1
+        _Surge ("Song crest", Range(0,1)) = 0
     }
     SubShader
     {
@@ -14,7 +15,7 @@ Shader "Underfoot/Singing River"
         #pragma surface surf Standard vertex:vert addshadow
         #pragma target 3.0
         half4 _Color;
-        float _Front, _Seep, _Sparkle;
+        float _Front, _Seep, _Sparkle, _Surge;
         struct Input { float2 river; };
         void vert(inout appdata_full v, out Input o)
         {
@@ -45,6 +46,11 @@ Shader "Underfoot/Singing River"
             o.Smoothness = lerp(.22,.62,wet);
             o.Emission = wet * (float3(.018,.21,.26) * pool + float3(.21,.73,.68) * foam * (.25 + .44 * _Sparkle));
             o.Emission += (1-step(.65,_Front)) * edge * float3(.31,1.1,.83) * (.32 + _Sparkle);
+            // A gold rim on the returning tide trails into ribbons of light.
+            float wake = 1 - smoothstep(.0, .67, abs(wave - .19));
+            float ribbon = smoothstep(.49, 1.7, lace);
+            o.Emission += _Surge * (float3(2.35, 1.25, .33) * edge +
+                wet * wake * (float3(.03, .32, .41) + ribbon * float3(1.44, 1.05, .39)));
         }
         ENDCG
     }

@@ -1,5 +1,6 @@
 EDITOR LIMITATION: Unity 6000.6 Search index exception during batch startup (not gameplay).
 PASS: Human start is grounded at 1.70 m
+PASS: Magic follows the new casting hand
 PASS: Built-in rendering is preserved
 PASS: No Unity Cloud link
 PASS: Dusk sky and the single storybook image effect are supported
@@ -9,6 +10,14 @@ PASS: Only the three scripted runestones have rigidbodies
 PASS: Gold runes, root veins and caps keep emission after the saved scene is reloaded
 PASS: Human-scale or distant interaction with Pip is ignored
 PASS: Distant spell cannot move a stone
+PASS: One take-off per landing
+PASS: Jump at 1.70 m: 0.72 s airborne, rise 0.320 m, forward travel 1.317 m
+PASS: Gentle landing dip leaves the capsule grounded
+PASS: Landing releases without permanent squash
+PASS: One take-off per landing
+PASS: Jump at 0.08 m: 0.39 s airborne, rise 0.042 m, forward travel 0.087 m
+PASS: Gentle landing dip leaves the capsule grounded
+PASS: Landing releases without permanent squash
 PASS: The opening view has a clear line to the wishing seed and shows the hollow hint
 PASS: Walking straight ahead from spawn enters the hollow
 PASS: Height keys adjust scale without turning the camera
@@ -24,10 +33,11 @@ PASS: Reset cancels a transformation
 PASS: Already-tiny entry is safe and the miniature jump works
 PASS: The miniature walker lands on the hollow floor
 PASS: The rising wall of the hollow limits growth
-Clearing, 1280x720, 90 forced editor renders + pixel readback, wall clock median 43.68 ms, p95 80.39 ms
+Clearing, 1280x720, 90 forced editor renders + pixel readback, wall clock median 41.91 ms, p95 109.64 ms
 PASS: Continuous slider changes the body, collider, label and walking speed to 8 cm
 PASS: One descending cue after shrinking (down=1, up=0, label=8.0 cm)
 PASS: Tiny camera clipping and grounded feet are preserved
+PASS: Six bees visit the miniature garden
 PASS: Both bounded detail layers, bark and leaf lace appear
 PASS: One ascending cue follows accepted growth in open space
 PASS: Muted scaling: cue count=1, feedback=0.00000, music=0.00000, forest=0.00000, muted=True
@@ -52,28 +62,41 @@ PASS: Assisted focus on Star
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: Assisted focus on Moon
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: Assisted focus on Leaf
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: One awakening for order 1-2-0
 PASS: Travelling wave reaches the middle of the channel
 PASS: A restored river cannot retrigger
 PASS: Song and water return with the warm invitation home
-Restored river, 1280x720, 90 forced editor renders + pixel readback, wall clock median 29.90 ms, p95 38.41 ms
+Restored river, 1280x720, 90 forced editor renders + pixel readback, wall clock median 25.51 ms, p95 33.13 ms
 PASS: Bank guards keep the walker out of the channel (local z=-0.201)
 PASS: Walker stands on the root bridge above the water (y=0.142)
 PASS: The fallen root bridge carries the walker to the far bank
-PASS: The tiny walker returns on foot to Pip's welcome
+PASS: Entering the root home stops short of the hearth ending
 PASS: Growth under the home roof remains safe and the slider follows accepted height
+PASS: The tiny walker returns on foot to the hearth
+PASS: The hearth starts the ending and locks jumping
+PASS: The wanderer sits before Pip joins
+PASS: Both characters sit together in the close-up
+PASS: Time to linger before the ending screen
+PASS: The thank-you and keyboard choices fade in
+PASS: Changing the ending selection focuses Play again
+PASS: Keep exploring leaves Pip seated by the fire
 PASS: Original music, forest and river loops advance in Play Mode
 PASS: Home still shelters the forest ambience
 PASS: Mute silences music, ambience, river, interaction cues and Pip's babble
 PASS: Unmute restores the soundscape including the river
+PASS: Reset puts Pip back by the stepping stones
+PASS: Reset during the fireside entrance restores controls, camera and Pip
 PASS: Reset restores player, discoveries and dialogue
 PASS: Reset hides detail layers without destroying them
 PASS: Full-size entry to the root home is still stopped by physical geometry
@@ -85,14 +108,17 @@ PASS: Assisted focus on Leaf
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: Assisted focus on Star
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: Assisted focus on Moon
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: One awakening for order 0-1-2
 PASS: Reset during awakening restores light, water, motes and music
 PASS: All stones are lodged before casting
@@ -100,14 +126,17 @@ PASS: Assisted focus on Leaf
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: Assisted focus on Moon
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: Assisted focus on Star
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: One awakening for order 0-2-1
 PASS: Reset during awakening restores light, water, motes and music
 PASS: All stones are lodged before casting
@@ -115,14 +144,17 @@ PASS: Assisted focus on Star
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: Assisted focus on Leaf
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: Assisted focus on Moon
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: One awakening for order 1-0-2
 PASS: Reset during awakening restores light, water, motes and music
 PASS: All stones are lodged before casting
@@ -130,14 +162,17 @@ PASS: Assisted focus on Moon
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: Assisted focus on Leaf
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: Assisted focus on Star
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: One awakening for order 2-0-1
 PASS: Reset during awakening restores light, water, motes and music
 PASS: Walk-in and silent route reach the river without Pip or the slider
@@ -147,17 +182,28 @@ PASS: Assisted focus on Moon
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: Assisted focus on Star
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: Assisted focus on Leaf
 PASS: One press starts a single lift
 PASS: An in-flight stone does not count toward restoration
 PASS: Stone settles in its own socket before the river responds
+PASS: Each landing lights its seal and the crown, with moving light optional
 PASS: One awakening for order 2-1-0
 PASS: Muted reduced-effects victory retains its caption without bursts or sound
+PASS: Entering the root home stops short of the hearth ending
 PASS: Second complete journey ends at the hearth with bounded detail reuse
+PASS: The hearth starts the ending and locks jumping
+PASS: The wanderer sits before Pip joins
+PASS: Both characters sit together in the close-up
+PASS: Time to linger before the ending screen
+PASS: The thank-you and keyboard choices fade in
+PASS: Changing the ending selection focuses Play again
+PASS: Play again resets the story and both rigs
 PASS: Preferences outlive the story
 PASS: No gameplay errors during the walkthrough
 Environment: Unity 6000.6.4f1; Intel(R) Arc(TM) Graphics; Windows 11  (10.0.26300)

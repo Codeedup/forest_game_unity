@@ -10,7 +10,8 @@ namespace Underfoot
         public Transform model, pointingArm;
         public float interactionRange = .23f, maximumHeight = .19f;
         public string Dialogue { get; private set; } = "";
-        public bool CanInteract => player.Height <= maximumHeight &&
+        public bool ByFire { get; set; }
+        public bool CanInteract => !ByFire && player.Height <= maximumHeight &&
             Vector3.Distance(player.transform.position, transform.position) < interactionRange;
         static readonly string[] lines = {
             "Pip: See the oak door beyond the glowing caps?\nThree runestones have stopped our river's song.",
@@ -28,6 +29,7 @@ namespace Underfoot
 
         void Update()
         {
+            if (ByFire) return;
             if (player.ControlsEnabled && Input.GetKeyDown(KeyCode.E)) Interact();
             if (sound.demo.InCave) EndConversation();
             bool talking = Time.time <= dialogueUntil;
@@ -60,6 +62,7 @@ namespace Underfoot
 
         public void ResetGnome()
         {
+            ByFire = false;
             nextLine = 0; dialogueUntil = 0; Dialogue = "";
             pointingArm.localRotation = Quaternion.Euler(0, 0, -12);
             model.rotation = idleRotation;

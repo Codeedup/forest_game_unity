@@ -55,6 +55,7 @@ namespace UnityEngine
     public class Material { public Color color = new(1,1,1); public bool HasProperty(string n)=>true; public Color GetColor(string n)=>color; }
     public class Renderer
     {
+        public bool enabled;
         public class Box { public Vector3 center; }
         public Box bounds = new();
         public Material sharedMaterial = new();
@@ -70,7 +71,7 @@ namespace UnityEngine
         public void Clear()=>emitted=0;
         public void Emit(int n)=>emitted+=n;
     }
-    public class Light {public float intensity;}
+    public class Light {public bool enabled; public float intensity; public Transform transform=new();}
     public class LineRenderer
     {
         public bool enabled;
@@ -101,9 +102,9 @@ namespace Underfoot
         }
         public class Sounds
         {
-            public int launches, settles, songs;
+            public int launches, settles, songs, lastCue;
             public void Cast(int i) => launches++;
-            public void Settle(int i) => settles++;
+            public void Settle(int i) {settles++; lastCue=i;}
             public void Sing() => songs++;
         }
         public Options settings = new();

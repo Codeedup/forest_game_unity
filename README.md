@@ -6,9 +6,11 @@ Shrink into the woodland, lift three enchanted runestones and bring the oak’s 
 
 Open this repository in **Unity 6000.6.4f1**, open `Assets/Underfoot/Scenes/UnderfootDemo.unity` and press **Play**. The branch includes the saved scene and its generated assets. The preserved course exercise is in `Assets/Scenes/SampleScene.unity`.
 
-[Watch the walkthrough](Evidence/Underfoot.mp4) · [See the Play Mode results](Evidence/walkthrough.txt)
+[Download the Windows x64 player](Evidence/Underfoot-Windows-x64.zip) · [Watch the walkthrough](Evidence/Underfoot.mp4) · [See the Play Mode results](Evidence/walkthrough.txt)
 
-![The oak’s song returning](Evidence/04h-song-wave.png)
+Extract the whole ZIP before opening `Underfoot.exe`. The game starts in borderless fullscreen. Press Alt+Enter to change window mode.
+
+![The oak’s song returning](Evidence/04-landing-3.png)
 
 ## Preserved course exercise
 

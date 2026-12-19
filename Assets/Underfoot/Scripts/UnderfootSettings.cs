@@ -139,6 +139,16 @@ namespace Underfoot
                 }
                 return;
             }
+            if (demo.fireside.Active)
+            {
+                if (Input.GetKeyDown(KeyCode.R)) { demo.ResetDemo(); return; }
+                if (!demo.fireside.ShowingThanks) return;
+                if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.RightArrow) ||
+                    Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow)) demo.fireside.ChangeChoice();
+                if ((Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) &&
+                    !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt)) demo.fireside.Confirm();
+                return;
+            }
             if (!demo.player.ControlsEnabled) return;
             if (Input.GetKeyDown(KeyCode.Tab)) SetHeightFocus(!HeightFocused);
             if (Input.GetKeyDown(KeyCode.Alpha1) || (HeightFocused && Input.GetKeyDown(KeyCode.Home))) PresetHeight(false);

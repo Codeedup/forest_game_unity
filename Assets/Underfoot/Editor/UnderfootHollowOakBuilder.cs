@@ -684,31 +684,50 @@ namespace Underfoot.Editor
             capsule.height = h; capsule.radius = h * .12f; capsule.center = Vector3.up * h * .5f;
         }
 
+        // Use the same smoothed route for the ground, leaves and lantern caps. Carry it
+        // from the hollow exit all the way beneath the raised stone sill inside the arch.
+        const int TrailSteps = 16;
+        static List<Vector3> TrailCurve()
+        {
+            var path = new List<Vector3> { new Vector3(.012f, 0, -.99f) };
+            path.AddRange(OakTrailForVerification());
+            path.Add(OakPoint(new Vector3(0, 0, -1.62f)));
+            var samples = new List<Vector3>();
+            for (int i = 0; i < path.Count - 1; i++)
+            {
+                Vector3 a = path[Mathf.Max(0,i-1)], b = path[i], c = path[i+1], d = path[Mathf.Min(path.Count-1,i+2)];
+                for (int k = 0; k < TrailSteps; k++)
+                {
+                    float t = k / (float)TrailSteps;
+                    samples.Add(.5f * (2*b + t * ((c-a) + t * ((2*a-5*b+4*c-d) + t * (3*b-a-3*c+d)))));
+                }
+            }
+            samples.Add(path[path.Count - 1]);
+            return samples;
+        }
+
         // Little lantern mushrooms lead from the stepping stones, around the big root, to the oak door.
         static void OakTrail(Transform world)
         {
             var trail = Group("Glowing mushroom trail to the oak door", world);
-            var points = OakTrailForVerification();
-            float total = 0;
-            for (int i = 0; i < points.Length - 1; i++) total += Vector3.Distance(points[i], points[i + 1]);
-            const int count = 14;
-            for (int k = 0; k < count; k++)
+            var points = TrailCurve();
+            float walked = 0, next = .29f;
+            int k = 0;
+            for (int i = 1; i < points.Count; i++)
             {
-                float along = (k + .5f) / count * total, walked = 0;
-                for (int i = 0; i < points.Length - 1; i++)
-                {
-                    float length = Vector3.Distance(points[i], points[i + 1]);
-                    if (walked + length < along) { walked += length; continue; }
-                    Vector3 dir = (points[i + 1] - points[i]).normalized, side = Vector3.Cross(Vector3.up, dir);
-                    Vector3 at = Vector3.Lerp(points[i], points[i + 1], (along - walked) / length) + side * (k % 2 == 0 ? .09f : -.09f);
-                    // Little clusters of two or three, each with a soft pool of light at its feet, read as a path.
-                    float h = .035f + (k % 3) * .012f;
-                    GlowMushroom(trail, at, h, false, k + 40, "GlowCapTrail");
-                    GlowMushroom(trail, at + dir * .03f + side * (k % 2 == 0 ? .025f : -.025f), h * .6f, false, k + 70, "GlowCapTrail");
-                    if (k % 2 == 0) GlowMushroom(trail, at - dir * .028f + side * (k % 4 == 0 ? .02f : -.02f), h * .45f, false, k + 90, "GlowCapTrail");
-                    GlowPool(trail, at + Vector3.up * .004f, .16f);
-                    break;
-                }
+                Vector3 step = points[i] - points[i-1];
+                walked += step.magnitude;
+                if (walked < next) continue;
+                Vector3 dir = step.normalized, side = Vector3.Cross(Vector3.up, dir) * (k % 2 == 0 ? 1 : -1);
+                Vector3 centre = points[i] - dir * (walked - next);
+                if (Vector3.Distance(centre, points[points.Count - 1]) < .23f) break;
+                Vector3 at = centre + side * .112f;
+                float h = .038f + (k % 3) * .011f;
+                GlowMushroom(trail, at, h, false, k + 40, "GlowCapTrail");
+                GlowMushroom(trail, at + dir * .031f + side * .019f, h * .57f, false, k + 70, "GlowCapTrail");
+                GlowPool(trail, at + Vector3.up * .005f, .165f);
+                next += .205f;
+                k++;
             }
             foreach (int side in new[] { -1, 1 })
             {
@@ -719,23 +738,7 @@ namespace Underfoot.Editor
             spill.transform.SetParent(trail, false); spill.transform.position = OakDoorOutside + Vector3.up * .25f;
             spill.type = LightType.Point; spill.color = Hex("8FE3DA"); spill.intensity = .9f; spill.range = .9f;
             spill.renderMode = LightRenderMode.ForcePixel; spill.cullingMask = ~(1 << ShelteredLayer);
-            Sign(trail, new Vector3(.42f, 0, -.8f), "OLD OAK  >", .13f);
-        }
-
-        static void Sign(Transform parent, Vector3 at, string label, float height)
-        {
-            var sign = Group(label + " sign", parent); sign.position = at;
-            Tube("Little sign post", sign, Vector3.zero, Vector3.up * height, .006f, "Bark");
-            Shape("Rounded wooden signboard", PrimitiveType.Cube, sign, Vector3.up * height, new Vector3(.19f, .043f, .012f), "Wood");
-            var text = new GameObject(label, typeof(TextMesh)).GetComponent<TextMesh>(); text.transform.SetParent(sign, false);
-            text.transform.localPosition = new Vector3(0, height, -.007f);
-            text.text = label; text.fontSize = 56; text.characterSize = .0065f; text.anchor = TextAnchor.MiddleCenter;
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.color = Hex("FFF0C6");
-            Vector3 bounds = text.GetComponent<Renderer>().bounds.size;
-            float fit = bounds.x > .001f && bounds.y > .001f ? Mathf.Min(.17f / bounds.x, .030f / bounds.y) : .42f;
-            text.transform.localScale = Vector3.one * fit;
-            text.gameObject.AddComponent<UnderfootSignText>().depthShader = AssetDatabase.LoadAssetAtPath<Shader>(Root + "/Materials/WorldSignText.shader");
+            OakSign(trail);
         }
 
         static void RiverRipples(Transform parent, Vector3 at, float size)

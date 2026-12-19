@@ -67,9 +67,76 @@ namespace Underfoot.Editor
             var walk = WalkPath(player, points.ToArray());
             while (walk.MoveNext()) yield return null;
             player.orbit.yaw = 0; player.orbit.pitch = 7;
-            walk = WalkPath(player, new Vector3(0,0,.87f),new Vector3(0,0,1.06f),new Vector3(0,0,1.33f));
+            walk = WalkPath(player, new Vector3(0,0,.87f),new Vector3(0,0,1.06f),new Vector3(0,0,1.235f));
             while (walk.MoveNext()) yield return null;
             yield return null;
+            Require(demo.Discovered && !demo.Finished, "Entering the root home stops short of the hearth ending");
+            if (!FilmRequested && !demo.settings.ReducedEffects)
+            {
+                Vector3 inside = player.transform.position;
+                demo.ChangeSize(1);
+                Require(player.GrowthBlocked && player.Height < .23f && Vector3.Distance(inside, player.transform.position) < .02f &&
+                    demo.sizeSlider.value < .6f, "Growth under the home roof remains safe and the slider follows accepted height");
+                demo.ChangeSize(0);
+                Capture(player.orbit, "06-home-entrance");
+            }
+            walk = WalkPath(player, new Vector3(0,0,1.321f));
+            while (walk.MoveNext()) yield return null;
+            yield return null;
+        }
+
+        static IEnumerator CheckFireside(UnderfootDemo demo, bool replay)
+        {
+            var scene = demo.fireside;
+            var p = demo.player;
+            Require(demo.Finished && scene.Active && p.Seated && !p.Jump(), "The hearth starts the ending and locks jumping");
+            var wait = Pause(1.95f); while (wait.MoveNext()) yield return null;
+            Require(!scene.SeatedTogether && !scene.ShowingThanks, "The wanderer sits before Pip joins");
+            if (!replay) Capture(p.orbit, "06-sitting", true);
+            wait = Pause(2.65f); while (wait.MoveNext()) yield return null;
+            Require(scene.SeatedTogether && demo.gnome.ByFire && Vector3.Distance(demo.gnome.transform.position, p.transform.position) < .13f,
+                "Both characters sit together in the close-up");
+            Capture(p.orbit, replay ? "06-reduced-720p" : "06-warm-home", true);
+            demo.settings.SetPaused(true);
+            yield return null;
+            demo.settings.SetPaused(false);
+            wait = Pause(4.95f); while (wait.MoveNext()) yield return null;
+            Require(scene.Active && !scene.ShowingThanks && scene.ending.alpha == 0, "Time to linger before the ending screen");
+            wait = Pause(2.1f); while (wait.MoveNext()) yield return null;
+            Require(scene.ShowingThanks && scene.ending.alpha == 1, "The thank-you and keyboard choices fade in");
+            Capture(p.orbit, replay ? "06-ending-large-720p" : "06-ending", true);
+            scene.ChangeChoice();
+            Require(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject == scene.replay.gameObject,
+                "Changing the ending selection focuses Play again");
+            if (!replay) scene.ChangeChoice();
+            scene.Confirm();
+            yield return null;
+            Require(!scene.Active && !p.Seated && p.Controller.enabled && scene.hud.interactable &&
+                (replay ? !demo.Finished && !demo.gnome.ByFire : demo.Finished && demo.gnome.ByFire),
+                replay ? "Play again resets the story and both rigs" : "Keep exploring leaves Pip seated by the fire");
+        }
+
+        static void CheckJump(UnderfootDemo demo, float duration, float rise)
+        {
+            var p = demo.player;
+            Vector3 start = p.transform.position;
+            float elapsed = 0, high = 0;
+            p.Walk(Vector2.zero, .025f);
+            Require(p.Jump() && !p.Jump(), "One take-off per landing");
+            while (p.Airborne && elapsed < 1)
+            {
+                p.Walk(Vector2.right, .01f);
+                elapsed += .01f;
+                high = Mathf.Max(high, p.transform.position.y - start.y);
+            }
+            float travel = p.transform.position.x - start.x;
+            Require(!p.Airborne && Mathf.Abs(elapsed - duration) < .045f && Mathf.Abs(high - rise) < .012f &&
+                Mathf.Abs(travel - p.WalkingSpeed * elapsed) < .025f,
+                $"Jump at {p.Height:F2} m: {elapsed:F2} s airborne, rise {high:F3} m, forward travel {travel:F3} m");
+            p.Walk(Vector2.zero, .075f);
+            Require(p.body.localScale.y < p.Height * .97f && p.Controller.isGrounded, "Gentle landing dip leaves the capsule grounded");
+            p.Walk(Vector2.zero, .2f);
+            Require(Mathf.Abs(p.body.localScale.y - p.Height) < .0001f, "Landing releases without permanent squash");
         }
 
         static IEnumerator CheckEntry(UnderfootDemo demo)
@@ -77,6 +144,12 @@ namespace Underfoot.Editor
             var p = demo.player; var ui = demo.settings; var hollow = demo.hollow;
             var centre = hollow.transform.position;
             Require(!demo.river.Cast(), "Distant spell cannot move a stone");
+            CheckJump(demo, .72f, .32f);
+            demo.ResetDemo();
+            demo.ChangeSize(0);
+            CheckJump(demo, .39f, .045f);
+            demo.ResetDemo();
+            yield return null;
             var eye = p.orbit.transform.position;
             var seed = hollow.beacon.position;
             var screen = p.orbit.GetComponent<Camera>().WorldToViewportPoint(seed);
@@ -140,6 +213,8 @@ namespace Underfoot.Editor
             Require(hollow.Visited && !hollow.Shrinking && p.Jump(), "Already-tiny entry is safe and the miniature jump works");
             delay = Pause(.45f); while (delay.MoveNext()) yield return null;
             Require(p.Controller.isGrounded && p.transform.position.y < -.22f, "The miniature walker lands on the hollow floor");
+            p.orbit.pitch = 12;
+            Capture(p.orbit, "01b-miniature-garden");
             move = WalkPath(p, centre + Vector3.forward*.32f);
             while (move.MoveNext()) yield return null;
             ui.PresetHeight(true);
@@ -182,6 +257,9 @@ namespace Underfoot.Editor
                 Require(stone.state == UnderfootRiver.State.Resting && river.Freed == i+1 &&
                     Vector3.Distance(stone.body.position, demo.cave.TransformPoint(stone.socket)) < .005f &&
                     river.Awakenings == (i==2 ? 1 : 0), "Stone settles in its own socket before the river responds");
+                Require(stone.corona.enabled && river.crown.enabled && river.wisp.enabled != demo.settings.ReducedEffects,
+                    "Each landing lights its seal and the crown, with moving light optional");
+                if (pictures) Capture(p.orbit, "04-landing-" + (i+1));
             }
             Require(river.Restored && !river.Cast() && river.Awakening, "One awakening for order " + string.Join("-",order));
             if (!pictures) yield break;
@@ -213,7 +291,7 @@ namespace Underfoot.Editor
                 var check = CheckStones(demo,order,false);
                 while (check.MoveNext()) yield return null;
                 demo.ResetDemo(); yield return null;
-                Require(!river.Restored && river.Flow == 0 && !demo.soundscape.song.isPlaying &&
+                Require(!river.Restored && river.Flow == 0 && !demo.soundscape.song.isPlaying && !demo.soundscape.harmony.isPlaying &&
                     river.home.Welcome == 0 && !river.swarm.IsAlive(), "Reset during awakening restores light, water, motes and music");
             }
             // A second complete route walks into the bowl, passes Pip without talking, and plays silent.
@@ -223,7 +301,27 @@ namespace Underfoot.Editor
             path.Add(demo.cave.TransformPoint(0,0,-1.8f));
             path.Add(demo.cave.TransformPoint(0,0,-1.3f));
             path.Add(bank);
-            var walk = WalkPath(p,path.ToArray()); while (walk.MoveNext()) yield return null;
+            // Capture the actual 8 cm walk from the sign to the threshold, not just the endpoints.
+            for (int i = 0; i < path.Count; i++)
+            {
+                var section = WalkPath(p, path[i]);
+                bool tookPhoto = false;
+                while (section.MoveNext())
+                {
+                    if (i >= 2 && i <= 8)
+                    {
+                        var d = path[i] - p.transform.position;
+                        p.orbit.yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+                        p.orbit.pitch = 11;
+                        if (!tookPhoto && d.sqrMagnitude < .26f)
+                        {
+                            Capture(p.orbit, "03-tiny-trail-" + (i-1));
+                            tookPhoto = true;
+                        }
+                    }
+                    yield return null;
+                }
+            }
             Require(demo.hollow.Visited && p.Height == p.minHeight && demo.CaveEntered && demo.gnome.Dialogue == "",
                 "Walk-in and silent route reach the river without Pip or the slider");
             demo.ChangeSize(1);
@@ -233,12 +331,12 @@ namespace Underfoot.Editor
             while (last.MoveNext()) yield return null;
             yield return null;
             Require(demo.messageLabel.text.Contains("sings") && !river.swarm.IsAlive() && !river.sparks.IsAlive() &&
-                demo.soundscape.song.volume == 0 && demo.soundscape.feedback.volume == 0, "Muted reduced-effects victory retains its caption without bursts or sound");
+                demo.soundscape.song.volume == 0 && demo.soundscape.feedback.volume == 0 && demo.soundscape.harmony.volume == 0, "Muted reduced-effects victory retains its caption without bursts or sound");
             Capture(p.orbit,"04j-muted-720p",true);
-            walk = WalkHome(demo); while (walk.MoveNext()) yield return null;
+            var walk = WalkHome(demo); while (walk.MoveNext()) yield return null;
             Require(demo.Finished && demo.details.CreatedCount == count && demo.soundscape.Muted,
                 "Second complete journey ends at the hearth with bounded detail reuse");
-            demo.ResetDemo(); yield return null;
+            var end = CheckFireside(demo,true); while (end.MoveNext()) yield return null;
             Require(demo.soundscape.Muted && ui.ReducedMotion && ui.ReducedEffects && ui.HighContrast && !demo.Finished, "Preferences outlive the story");
             demo.soundscape.ToggleMute();
             ui.SetAssists(false,false,false); ui.SetReading(0,false);

@@ -14,7 +14,7 @@ namespace Underfoot
         Camera view;
         bool dragging, followSpell;
         int lastStone = -1;
-        float framing, spellPitch, spellYaw, linger;
+        float framing, spellPitch, spellYaw, linger, reveal;
         Vector3 castAt;
         readonly RaycastHit[] hits = new RaycastHit[32];
 
@@ -52,11 +52,13 @@ namespace Underfoot
                 castAt = player.transform.position;
                 Vector3 aim = demo.cave.TransformPoint(.88f, .46f, .36f) - castAt;
                 spellYaw = Mathf.Atan2(aim.x, aim.z) * Mathf.Rad2Deg;
-                spellPitch = -12;
+                spellPitch = -15;
+                reveal = .5f;
                 followSpell = !settings.ReducedMotion && !dragging && player.Height < .4f;
             }
             lastStone = river.Moving;
-            if (river.Awakening && followSpell)
+            if (river.Awakening) reveal -= Time.deltaTime;
+            if (river.Awakening && followSpell && reveal <= 0)
             {
                 // Return the view downstream with the wave. The player always owns manual input.
                 Vector3 stream = demo.cave.TransformPoint(-.24f,.15f,.24f) - player.transform.position;
@@ -90,6 +92,7 @@ namespace Underfoot
         public void Frame()
         {
             if (!view) view = GetComponent<Camera>();
+            if (settings && settings.demo.fireside && settings.demo.fireside.Frame(view)) return;
             float h = player.Height;
             float miniature = 1 - Mathf.InverseLerp(.10f, .35f, h);
             Vector3 target = player.transform.position + Vector3.up * (h * Mathf.Lerp(.64f, 1.08f, miniature));
