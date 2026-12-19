@@ -5,7 +5,7 @@ namespace Underfoot
 {
     public class UnderfootSoundscape : MonoBehaviour
     {
-        public AudioSource music, forest, feedback, water, song;
+        public AudioSource forest, feedback, water, song;
         public AudioClip shrinkCue, growCue, lift, chime;
         public AudioSource harmony;
         public AudioClip firstLight, secondLight, awakening;
@@ -18,16 +18,15 @@ namespace Underfoot
         public int ShrinkCueCount { get; private set; }
         public int GrowCueCount { get; private set; }
         public int VoiceLineCount { get; private set; }
-        float mix, shelterMusic = .78f, fade, changedAt, cueReadyAt, sizeFrom, sizeTo;
+        float mix, fade, changedAt, cueReadyAt, sizeFrom, sizeTo;
         bool pendingSize;
         int changedFrame;
 
         void Start()
         {
-            music.volume = forest.volume = water.volume = harmony.volume = 0;
+            song.volume = forest.volume = water.volume = harmony.volume = 0;
             feedback.volume = Muted ? 0 : .22f * demo.settings.Effects;
             double start = AudioSettings.dspTime + .1;
-            music.PlayScheduled(start);
             forest.PlayScheduled(start);
             // The spring still trickles into the pool behind the stones.
             water.PlayScheduled(start);
@@ -40,8 +39,6 @@ namespace Underfoot
             var preferences = demo.settings;
             float goal = demo.river.Restored ? 1 : 0;
             mix = Mathf.MoveTowards(mix, goal, Time.deltaTime / 1.4f);
-            shelterMusic = Mathf.MoveTowards(shelterMusic, demo.InCave ? .16f : .78f, Time.deltaTime * .55f);
-            music.volume = musicVolume * fade * (1 - mix) * shelterMusic * preferences.Music;
             song.volume = musicVolume * fade * Mathf.Sqrt(mix) * preferences.Music;
             harmony.volume = fade * preferences.Music;
             // The tiny home shelters the listener from the canopy without muting the scene.
@@ -115,7 +112,7 @@ namespace Underfoot
             ShrinkCueCount = GrowCueCount = VoiceLineCount = 0;
             feedback.Stop();
             harmony.Stop();
-            song.Stop(); song.volume = mix = 0; shelterMusic = .78f;
+            song.Stop(); song.volume = mix = 0;
             // Preserve the listener's mute preference across reset.
         }
 
@@ -126,7 +123,7 @@ namespace Underfoot
             {
                 feedback.Stop();
                 harmony.Stop();
-                music.volume = forest.volume = water.volume = song.volume = harmony.volume = fade = 0;
+                forest.volume = water.volume = song.volume = harmony.volume = fade = 0;
             }
             feedback.volume = Muted ? 0 : .22f * demo.settings.Effects;
             if (soundLabel) soundLabel.text = Muted ? "Sound off  [M]" : "Sound on  [M]";

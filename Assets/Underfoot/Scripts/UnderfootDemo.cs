@@ -108,14 +108,35 @@ namespace Underfoot
             RefreshUI();
         }
 
+        string RiverPrompt()
+        {
+            if (river.Focus >= 0)
+                return $"Press E to lift the {river.stones[river.Focus].title} stone in the gold brackets.";
+            Vector3 forward = player.orbit.transform.forward;
+            int near = river.Select(forward, includeBehind: true);
+            if (near < 0) return "Walk to the end of the root bridge nearest the door.";
+            Vector3 target = cave.TransformPoint(river.stones[near].bed) - player.transform.position;
+            forward.y = target.y = 0;
+            string turn = Vector3.SignedAngle(forward, target, Vector3.up) > 0 ? "Right" : "Left";
+            return settings.HeightFocused ? "Press Tab to leave height control, then turn toward the falls." :
+                $"Hold the {turn} Arrow to face a stone until gold brackets appear.";
+        }
+
         void RefreshUI()
         {
             bool small = player.Height <= .19f;
+            Vector3 position = player.transform.position;
+            var house = home.InverseTransformPoint(position);
+            var oak = cave.InverseTransformPoint(position);
+            bool atHome = Mathf.Abs(house.x) < .14f && house.z > .025f && house.z < .4f;
+            bool atArch = Mathf.Abs(oak.x) < .32f && oak.z > -2.56f && oak.z < -1.5f;
+            bool atRing = hollow.Near && !hollow.Visited && !CaveEntered;
             heightLabel.text = player.Height < 1 ? $"{player.Height * 100:0.0} cm" : $"{player.Height:0.00} m";
             questLabel.text = Finished ? "THE OAK SINGS\nWelcome home" :
-                river.Restored ? "THE OAK SINGS\nVisit Pip's root home" :
-                CaveEntered ? $"THE SILENT RIVER\n{river.Freed} of 3 stones lifted" :
-                "THE HOLLOW OAK\nFind the little oak door";
+                river.Restored ? "THE OAK SINGS\n" + (atHome ? "Sit beside the fire" : "Return to Pip's house") :
+                InCave ? $"FREE THE RIVER\n{river.Freed} of 3 stones lifted" :
+                !small ? "THE HOLLOW OAK\nShrink to enter the oak" :
+                "THE HOLLOW OAK\nEnter the lantern-lit arch";
             string prompt, caption = "";
             if (river.Moving >= 0)
                 prompt = river.Obstructed ? "Step back or press 1 to give the stone room." :
@@ -125,30 +146,37 @@ namespace Underfoot
                 prompt = "The river is free!";
                 caption = "Light runs along the roots. The old oak sings again.";
             }
-            else if (gnome.CanInteract) prompt = "E   Talk to Pip";
             else if (river.Restored)
             {
                 prompt = Finished ? "Explore the woodland, or press R to play again." :
-                    Discovered && home.InverseTransformPoint(player.transform.position).z > .04f &&
-                    Vector3.Distance(player.transform.position, home.position) < .43f ? "Walk across the rug to sit by the fire." :
-                    InCave ? "Return through the arch. Follow the gold moth home." :
-                    small ? "Follow the gold moth to Pip's lantern." : "Press 1 to fit through the little doors.";
+                    !small ? "Press 1 to shrink and fit through the doorway." :
+                    atHome ? "Walk up the middle of the rug toward the fire to sit down." :
+                    InCave && oak.z > .5f ? "Cross the root bridge back to the entrance bank." :
+                    InCave ? "Follow the gold moth back out through the arch." :
+                    house.z > -.64f && Mathf.Abs(house.x) < .28f ? "Enter the little house beside the glowing round window." :
+                    "Follow the gold moth to Pip's house by the stepping stones.";
                 if (Finished && Time.time > blockedUntil) caption = "A cup by the fire. A song in the roots.";
             }
             else if (InCave)
             {
-                prompt = river.Focus >= 0 ? $"E   Lift the {river.stones[river.Focus].title} runestone   ·   {river.Freed}/3 free" :
-                    "Walk to the bank. Face the marked stones by the falls.";
-                if (river.Focus >= 0 && settings.ReducedMotion) prompt += "   ·   Look up to see the cradles";
+                prompt = RiverPrompt();
                 if (river.Freed == 0) caption = "Three stones hold back the river and the oak's song.";
                 else caption = river.Freed == 1 ? "A trickle slips between the stones." : "One more stone. The roots begin to hum.";
             }
-            else if (hollow.Shrinking) prompt = "The hollow folds the world around you...";
-            else if (!small && !CaveEntered && hollow.Near && !hollow.Visited)
-                prompt = "Step or jump into the moss ring to shrink, or press 1.";
-            else prompt = small ? "Follow the glowing caps around the root to the oak door." :
-                "Press 1 for Tiny. Look for the glowing mushroom trail.";
-            if (!string.IsNullOrEmpty(guide.Bearing) && !gnome.CanInteract && !river.Awakening && river.Focus < 0)
+            else if (hollow.Shrinking) prompt = "You're shrinking! Walk up the mossy slope to leave the hollow.";
+            else if (!small) prompt = atRing ? "Walk into the ring beneath the golden seed to shrink, or press 1." :
+                "Press 1 to shrink, then follow the blue mushrooms.";
+            else if (position.y < -.025f && hollow.Near) prompt = "Walk up the slope toward the glowing blue mushrooms.";
+            else if (atHome) prompt = "Leave Pip's house and follow the blue mushrooms to the oak.";
+            else if (atArch) prompt = "Go through the arch and walk up the ramp to the bridge.";
+            else if (gnome.CanInteract && !string.IsNullOrEmpty(gnome.Dialogue))
+                prompt = "Follow the gold moth to the Old Oak sign.";
+            else if (gnome.CanInteract)
+                prompt = "Press E to talk to Pip, or follow the blue mushrooms.";
+            else if (position.z < -.76f) prompt = "Look for the Old Oak sign beside the blue mushrooms.";
+            else prompt = "Follow the blue mushrooms around the root to the lantern-lit arch.";
+            if (!string.IsNullOrEmpty(guide.Bearing) && !river.Awakening && river.Moving < 0 &&
+                !(InCave && !river.Restored && river.Select(player.orbit.transform.forward, true) >= 0))
                 prompt = guide.Bearing + "   ·   " + prompt;
             promptLabel.text = prompt;
             messageLabel.text = Time.time < blockedUntil ? "Find an open space to grow." :

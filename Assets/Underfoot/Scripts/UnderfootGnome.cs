@@ -14,8 +14,8 @@ namespace Underfoot
         public bool CanInteract => !ByFire && player.Height <= maximumHeight &&
             Vector3.Distance(player.transform.position, transform.position) < interactionRange;
         static readonly string[] lines = {
-            "Pip: See the oak door beyond the glowing caps?\nThree runestones have stopped our river's song.",
-            "Pip: Face the stones by the falls. Press E to lift each one."
+            "Pip: Follow the blue mushrooms to the oak door.\nThree stones inside have silenced the river.",
+            "Pip: Stand by the bridge and look at the falls.\nPress E once for each stone with gold brackets."
         };
         int nextLine;
         float dialogueUntil;

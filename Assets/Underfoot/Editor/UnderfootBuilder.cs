@@ -523,7 +523,6 @@ namespace Underfoot.Editor
         static UnderfootSoundscape Soundscape(GameObject systems, UnderfootDemo demo)
         {
             var sound = systems.AddComponent<UnderfootSoundscape>(); sound.demo = demo;
-            sound.music = AudioTrack(systems.transform, "Original meadow tune", "Underfoot_Meadow_Waltz.wav");
             sound.song = AudioTrack(systems.transform, "Song of the oak", "Underfoot_Oak.wav");
             sound.lift = FeedbackClip("Underfoot_Lift.wav");
             sound.chime = FeedbackClip("Underfoot_Chime.wav");

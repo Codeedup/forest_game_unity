@@ -66,15 +66,16 @@ namespace Underfoot.Editor
             {
                 var wait = Pause(.65f); while (wait.MoveNext()) yield return null;
                 cam.pitch = 17;
-                recording = true;
+                recording = captions = true;
                 wait = Pause(1.65f); while (wait.MoveNext()) yield return null;
+                captions = false;
                 var move = WalkPath(player, demo.hollow.transform.position);
                 while (move.MoveNext())
                 {
                     if (demo.hollow.Shrinking && !shrinkMarked) { Cue("shrink"); shrinkMarked = true; }
                     yield return null;
                 }
-                wait = Pause(.9f); while (wait.MoveNext()) yield return null;
+                wait = Pause(.55f); while (wait.MoveNext()) yield return null;
                 move = WalkPath(player,new Vector3(-.06f,0,-.81f));
                 float start = Time.time;
                 while (move.MoveNext())
@@ -99,7 +100,7 @@ namespace Underfoot.Editor
                     var begin = player.transform.position;
                     float[] bearings = { 93, 96, 51, 24, -6, -40, -40 };
                     cam.pitch = 11;
-                    recording = i > 0;
+                    recording = i == 5;
                     move = WalkPath(player,route[i]);
                     while (move.MoveNext())
                     {
@@ -115,6 +116,7 @@ namespace Underfoot.Editor
                 while (move.MoveNext())
                 {
                     float z = cave.InverseTransformPoint(player.transform.position).z;
+                    recording = z > -1.25f;
                     cam.yaw = -40 + Mathf.SmoothStep(0, 43, (z + 1.57f) / 1.12f);
                     cam.pitch = Mathf.Lerp(7,0,Mathf.InverseLerp(-1.5f,-.46f,z));
                     yield return null;
@@ -150,7 +152,11 @@ namespace Underfoot.Editor
                 }
                 Require(recording && demo.Finished,"Reach the hearth on foot");
                 captions = true;
-                wait = Pause(14.6f); while (wait.MoveNext()) yield return null;
+                wait = Pause(5.1f); while (wait.MoveNext()) yield return null;
+                recording = false;
+                wait = Pause(4.9f); while (wait.MoveNext()) yield return null;
+                recording = true;
+                wait = Pause(4.1f); while (wait.MoveNext()) yield return null;
                 Require(demo.fireside.ShowingThanks, "Linger by the fire until the closing line");
                 recording = false;
             }

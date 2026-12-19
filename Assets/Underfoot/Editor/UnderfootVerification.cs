@@ -194,6 +194,8 @@ namespace Underfoot.Editor
                 "Gold runes, root veins and caps keep emission after the saved scene is reloaded");
             Require(!demo.gnome.Interact(), "Human-scale or distant interaction with Pip is ignored");
             Capture(p.orbit, "01-normal");
+            Require(!sound.song.isPlaying && sound.forest.isPlaying && sound.water.isPlaying &&
+                demo.questLabel.text.Contains("Shrink"), "The forest opens with natural ambience and a shrinking objective");
             Capture(p.orbit, "01-opening-controls", true);
             var entry = CheckEntry(demo); while (entry.MoveNext()) yield return null;
             // Warm the camera, then sample wall-clock frame time without screenshot encoding.
@@ -221,8 +223,8 @@ namespace Underfoot.Editor
             Require(sound.GrowCueCount == 1, "One ascending cue follows accepted growth in open space");
             sound.ToggleMute(); demo.ChangeSize(0);
             pause = Pause(1.4f); while (pause.MoveNext()) yield return null;
-            Require(sound.ShrinkCueCount == 1 && sound.feedback.volume == 0 && sound.music.volume < .001f && sound.forest.volume < .001f,
-                $"Muted scaling: cue count={sound.ShrinkCueCount}, feedback={sound.feedback.volume:F5}, music={sound.music.volume:F5}, forest={sound.forest.volume:F5}, muted={sound.Muted}");
+            Require(sound.ShrinkCueCount == 1 && sound.feedback.volume == 0 && sound.song.volume < .001f && sound.forest.volume < .001f,
+                "Mute silences the forest and prevents additional shrinking cues");
             sound.ToggleMute(); pause = Pause(1.4f); while (pause.MoveNext()) yield return null;
             for (int i = 0; i < 4; i++) { demo.ChangeSize(1); demo.ChangeSize(0); yield return null; }
             Require(demo.details.CreatedCount == count, "Repeated size thresholds reuse all details");
@@ -240,6 +242,10 @@ namespace Underfoot.Editor
             Require(sound.VoiceLineCount == voicesBefore + 1 && babble && babble.length > .3f && babble.length <= 1.81f && UnderfootGnomeVoice.For(demo.gnome.Dialogue) == babble,
                 $"Pip's line plays one short cached synthesised babble with captions ({(babble ? babble.length : 0):F2} s)");
             yield return null;
+            yield return null;
+            Require(demo.guide.Bearing == "Turn right" && demo.guide.moth.gameObject.activeSelf &&
+                demo.promptLabel.text.Contains("Turn right") && demo.promptLabel.text.Contains("Old Oak sign"),
+                "Pip immediately points visitors right toward the Old Oak sign with a visible moth and text");
             Capture(p.orbit, "02-miniature-Pip");
             Capture(p.orbit, "02b-Pip-captions", true);
 
@@ -305,13 +311,13 @@ namespace Underfoot.Editor
             move = WalkHome(demo); while (move.MoveNext()) yield return null;
             Require(demo.Discovered && demo.Finished && p.transform.position.z > 1.25f, "The tiny walker returns on foot to the hearth");
             var end = CheckFireside(demo,false); while (end.MoveNext()) yield return null;
-            Require(sound.music.isPlaying && sound.forest.isPlaying && sound.music.timeSamples > 0 && sound.forest.timeSamples > 0 && sound.water.timeSamples > 0,
-                "Original music, forest and river loops advance in Play Mode");
+            Require(sound.song.isPlaying && sound.forest.isPlaying && sound.song.timeSamples > 0 && sound.forest.timeSamples > 0 && sound.water.timeSamples > 0,
+                "Restored oak song, forest and river loops advance in Play Mode");
             pause = Pause(1); while (pause.MoveNext()) yield return null;
             Require(sound.forest.volume < sound.forestVolume * .8f, "Home still shelters the forest ambience");
             sound.ToggleMute(); pause = Pause(1.5f); while (pause.MoveNext()) yield return null;
             int voicesMuted = sound.VoiceLineCount;
-            Require(sound.music.volume < .001f && sound.song.volume < .001f && sound.forest.volume < .001f && sound.water.volume < .001f && sound.feedback.volume == 0 && sound.harmony.volume == 0 &&
+            Require(sound.song.volume < .001f && sound.forest.volume < .001f && sound.water.volume < .001f && sound.feedback.volume == 0 && sound.harmony.volume == 0 &&
                 !sound.PlayVoice("Pip: Muted check.") && sound.VoiceLineCount == voicesMuted,
                 "Mute silences music, ambience, river, interaction cues and Pip's babble");
             sound.ToggleMute(); pause = Pause(1.5f); while (pause.MoveNext()) yield return null;

@@ -43,7 +43,7 @@ namespace Underfoot
                 return demo.cave.TransformPoint(at);
             }
             if (returning && Mathf.Abs(p.x) < .36f && p.z > -.51f)
-                return new Vector3(0, 0, p.z > .86f ? 1.34f : .97f);
+                return new Vector3(0, 0, p.z > .86f ? 1.44f : .97f);
             if (p.z < -.85f && p.x < 1 && !returning)
                 return demo.player.Height > .19f && !demo.hollow.Visited ? demo.hollow.transform.position : trail[0];
             int segment = 0;
@@ -71,7 +71,8 @@ namespace Underfoot
             Vector3 p = player.transform.position;
             if (Flat(p-last).sqrMagnitude > .003f) { idle = 0; last = p; }
             idle += Time.deltaTime;
-            bool show = demo.settings.StrongGuidance || idle > 9 ||
+            bool invitation = !demo.river.Restored && !string.IsNullOrEmpty(demo.gnome.Dialogue);
+            bool show = invitation || demo.settings.StrongGuidance || idle > 5 ||
                 (demo.river.Restored && !demo.river.Awakening);
             show &= !demo.Finished && !demo.hollow.Shrinking && !demo.river.Awakening &&
                 demo.river.Moving < 0 && demo.river.Focus < 0;
@@ -81,7 +82,12 @@ namespace Underfoot
             Vector3 d = Flat(target - p);
             float angle = Vector3.SignedAngle(Flat(player.orbit.transform.forward), d, Vector3.up);
             Bearing = Mathf.Abs(angle) > 142 ? "Turn around" : angle > 26 ? "Turn right" : angle < -26 ? "Turn left" : "Go ahead";
-            moth.gameObject.SetActive(Mathf.Abs(angle) <= 105);
+            // The trail starts behind visitors facing Pip. Keep the moth on the
+            // turn side of the screen until its true direction comes into view.
+            const float turnLimit = 60;
+            if (invitation && Mathf.Abs(angle) > turnLimit)
+                d = Quaternion.AngleAxis(Mathf.Clamp(angle, -turnLimit, turnLimit) - angle, Vector3.up) * d;
+            moth.gameObject.SetActive(invitation || Mathf.Abs(angle) <= 105);
             float size = Mathf.Clamp(player.Height, .1f, .58f);
             float t = demo.settings.ReducedMotion ? 0 : Time.time;
             Vector3 at = p + Vector3.ClampMagnitude(d, size * 2.2f);

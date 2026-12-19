@@ -74,9 +74,8 @@ def mix(nframes, cues, target):
     hall = smooth((t-at("hall")+.44)/.94)
     song = smooth((t-at("song"))/1.38)
     home = smooth((t-at("home")+.42)/1.25)
-    # Meadow and canopy recede inside. Oak begins on the final landing.
+    # Only ambience and action cues precede the final landing.
     layer("Forest_Air", .40 - .245*hall + .065*home)
-    layer("Meadow_Waltz", (.326-.247*hall)*np.sqrt(1-song))
     layer("Spring", (.10*hall+.219*smooth((t-at("song"))/2.7)) * (1-home))
     if cues["song"]:
         layer("Oak", .42*np.sqrt(song), min(cues["song"]))

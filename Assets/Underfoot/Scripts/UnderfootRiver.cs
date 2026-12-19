@@ -84,7 +84,7 @@ namespace Underfoot
 
         // Distance decides among similarly aligned stones. Looking along the channel lets
         // players call a farther stone first, with no need to click an exact point.
-        public int Select(Vector3 forward)
+        public int Select(Vector3 forward, bool includeBehind = false)
         {
             if (Moving >= 0 || !demo.InCave || demo.settings.Paused) return -1;
             // Pitch is intentionally irrelevant. A horizontal keyboard turn reaches all three.
@@ -98,7 +98,7 @@ namespace Underfoot
                 Vector3 d = demo.cave.TransformPoint(stones[i].bed) - eye;
                 if (d.magnitude > Reach) continue;
                 float alignment = Vector3.Dot(Vector3.ProjectOnPlane(d, Vector3.up).normalized, forward);
-                if (alignment < .48f) continue;
+                if (!includeBehind && alignment < .48f) continue;
                 float score = alignment - .014f * d.magnitude;
                 if (score > best) { best = score; index = i; }
             }

@@ -236,6 +236,14 @@ namespace Underfoot.Editor
         {
             var p = demo.player; var river = demo.river;
             Require(river.Freed == 0 && river.Awakenings == 0 && river.Flow == 0, "All stones are lodged before casting");
+            if (pictures)
+            {
+                p.orbit.yaw = -145;
+                p.orbit.Frame();
+                yield return null; yield return null;
+                Require(river.Focus < 0 && demo.promptLabel.text.Contains("Arrow"), "Looking away from a nearby stone gives a turn direction");
+                Capture(p.orbit, "04-turn", true);
+            }
             for (int i = 0; i < order.Length; i++)
             {
                 int index = order[i]; var stone = river.stones[index];
@@ -243,7 +251,12 @@ namespace Underfoot.Editor
                 if (i > 0) { var settle = Pause(1); while (settle.MoveNext()) yield return null; }
                 Aim(demo,index); yield return null;
                 Require(river.Focus == index && stone.focus.gameObject.activeSelf, $"Assisted focus on {stone.title}");
-                if (pictures && i == 0) Capture(p.orbit, "04f-blocked", true);
+                if (pictures && i == 0)
+                {
+                    yield return null;
+                    Require(demo.promptLabel.text.Contains("Press E") && demo.promptLabel.text.Contains(stone.title), "The action names the selected stone and key");
+                    Capture(p.orbit, "04f-blocked", true);
+                }
                 Require(river.Cast() && !river.Cast() && river.Moving == index, "One press starts a single lift");
                 var wait = Pause(.56f); while (wait.MoveNext()) yield return null;
                 Require(stone.state == UnderfootRiver.State.Moving && river.Freed == i && !river.Restored && river.thread.enabled,
@@ -260,6 +273,7 @@ namespace Underfoot.Editor
                 Require(stone.corona.enabled && river.crown.enabled && river.wisp.enabled != demo.settings.ReducedEffects,
                     "Each landing lights its seal and the crown, with moving light optional");
                 if (pictures) Capture(p.orbit, "04-landing-" + (i+1));
+                if (i < 2) Require(!demo.soundscape.song.isPlaying && demo.soundscape.song.volume == 0, "The full score waits for the third landing");
             }
             Require(river.Restored && !river.Cast() && river.Awakening, "One awakening for order " + string.Join("-",order));
             if (!pictures) yield break;

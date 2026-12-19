@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -97,25 +98,40 @@ namespace Underfoot.Editor
             scene.ending.blocksRaycasts = scene.ending.interactable = false;
             var panel = UIObject("The oak sings", ending, Vector2.zero, new Vector2(1000, 360));
             panel.anchorMin = panel.anchorMax = panel.pivot = Vector2.one * .5f;
-            CardBackground(panel).color = Hex("211928");
-            for (int side = -1; side <= 1; side += 2)
+            const string path = Root + "/Materials/Fireside.png";
+            var wood = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (wood.npotScale != TextureImporterNPOTScale.None || !wood.alphaIsTransparency || wood.mipmapEnabled || wood.maxTextureSize < 2400)
             {
-                Inlay(panel, "Filigree", 500 + side * 190, 52, 100, 2, AcornGold);
-                for (int k = 0; k < 3; k++)
-                    Inlay(panel, "Gold leaf", 500 + side * (250 + k * 14), 52 - k * 3, 18, 7, k == 0 ? Fern : AcornGold, true)
-                        .transform.localRotation = Quaternion.Euler(0, 0, side * (k == 1 ? -33 : 33));
+                wood.npotScale = TextureImporterNPOTScale.None;
+                wood.alphaIsTransparency = true;
+                wood.mipmapEnabled = false;
+                wood.maxTextureSize = 4096;
+                wood.textureCompression = TextureImporterCompression.Uncompressed;
+                wood.SaveAndReimport();
             }
+            var plaque = UIObject("Carved oak and acorns", panel, new Vector2(-100, 80), new Vector2(1200, 520))
+                .gameObject.AddComponent<RawImage>();
+            plaque.texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            plaque.raycastTarget = false;
             Inscription(panel, "U N D E R F O O T", 200, 28, 600, 48, 18, AcornGold, TextAnchor.MiddleCenter, true);
-            Inscription(panel, "Thank you for looking at things\nfrom a different perspective.", 0, 83, 1000, 130, 38, PaperText, TextAnchor.MiddleCenter);
+            Inscription(panel, "Thank you for looking at things", 85, 78, 830, 61, 36, PaperText, TextAnchor.MiddleCenter);
+            Inscription(panel, "from a different perspective.", 85, 137, 830, 64, 40, AcornGold, TextAnchor.MiddleCenter, true)
+                .fontStyle = FontStyle.BoldAndItalic;
             scene.explore = JournalButton(panel, "Keep exploring", 211, 253, 275, 52, out _);
             scene.replay = JournalButton(panel, "Play again   [R]", 514, 253, 275, 52, out _);
             foreach (var choice in new[] {scene.explore, scene.replay})
             {
                 var colors = choice.colors;
                 colors.fadeDuration = 0;
+                colors.normalColor = Hex("723C28");
                 colors.disabledColor = colors.normalColor;
-                colors.selectedColor = Hex("236053");
+                colors.highlightedColor = Hex("436141");
+                colors.selectedColor = Hex("295840");
+                colors.pressedColor = Hex("203B2A");
                 choice.colors = colors;
+                var trim = choice.gameObject.AddComponent<Outline>();
+                trim.effectDistance = new Vector2(1.5f, -1.5f);
+                trim.effectColor = Hex("DEA35E");
             }
             scene.selection = Inlay(panel, "Current choice", 233, 279, 12, 12, AcornGold).rectTransform;
             scene.selection.localRotation = Quaternion.Euler(0, 0, 45);
